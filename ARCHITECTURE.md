@@ -18,20 +18,36 @@
         CNES çekirdek: malutil → malattributes → mal → malbinary
 ```
 
-## Backend vtable (Faz 1'de tanımlanır — `include/momaldds/backend_ops.h`)
+## Backend vtable (B-012 — `include/momaldds/backend_ops.h`, uygulandı)
 ```c
 typedef struct mo_backend_ops {
-    const char *name;                            /* "zmq" | "cyclone" | "fastdds" */
-    int  (*init)(mo_backend_t*, const mo_backend_cfg_t*);
-    int  (*publish)(mo_backend_t*, const mal_message*, const mo_route_hint_t*);
-    int  (*subscribe)(mo_backend_t*, const mal_filter_t*, mo_msg_cb, void*);
-    int  (*invoke)(mo_backend_t*, const mal_message*, mo_reply_cb, void*);
-    int  (*stats)(mo_backend_t*, mo_backend_stats_t*);   /* REQ-REP-01 */
+    const char *name;   /* "zmq" | "cyclone" | "fastdds" */
+    int  (*create)(mo_backend_t*, const char *host, const char *port,
+                   mo_service_map_t service_map); /* not bound yet */
+    int  (*start)(mo_backend_t*);                 /* bind; may block (zloop) */
+    int  (*stop)(mo_backend_t*);
     void (*destroy)(mo_backend_t*);
+    mal_ctx_t *(*mal_ctx)(mo_backend_t*);         /* wired CNES binding */
+    int  (*stats)(mo_backend_t*, mo_backend_stats_t*);   /* REQ-REP-01 (optional) */
 } mo_backend_ops_t;
 ```
-- CNES `mal_binding` API'si (pubsub/invoke servisleri) core tarafında kalır; vtable yalnızca **transport seçim/yaşam döngüsü/ölçüm** sözleşmesidir.
-- ZMQ ilk backend: mevcut `malzmq` ctx/endpoint yapısı sarmalanır → takılabilirlik Faz 1'de kanıtlanır.
+- CNES `mal_binding` API'si (pubsub/invoke servisleri) core tarafında kalır; vtable yalnızca **transport seçim/yaşam döngüsü/ölçüm** sözleşmesidir. mesaj yolları mal_ctx üzerinden CNES fonksiyon pointer'larıyla akar — vtable mesaj başına yolda değildir.
+- ZMQ ilk backend: `maldds/backend_zmq.c` mevcut `malzmq` ctx/header yapısını sarar.
+- **service_map (B-012):** `mo_backend_create_ex(..., "<uri><port>" girişli harita)`;
+  malzmq'ın varsayılan URI→socket eşlemesi çok-süreçli kurulumda trafiği gönderene geri
+  döndürür (tek port varsayımı). ZMQ backend bu haritayı `malzmq_mapping_uri_t` köprüsüyle
+  çözer; süreç bind portu `MO_ZMQ_BIND_PORT`. Faz 2c'de `mo_dds_router.json` bu seçeneğin
+  yerini alacak.
+
+## Demo (B-013 — `demo/mo_pubsub_demo`)
+Üç ayrı süreç (broker 6700 / subscriber 6702 / publisher 6704, kanonik URI tabanı 6666):
+```sh
+U=malzmtp://localhost:6666/pubsub_app; M="--map=$U/broker=6700 --map=$U/myconsumer=6702 --map=$U/myprovider=6704"
+MO_ZMQ_BIND_PORT=6700 mo_pubsub_demo --role broker     --port 6666 $M
+MO_ZMQ_BIND_PORT=6702 mo_pubsub_demo --role subscriber --port 6666 $M
+MO_ZMQ_BIND_PORT=6704 mo_pubsub_demo --role publisher  --port 6666 $M
+```
+Çıkışta (Ctrl-C) backend tx/rx/error sayaçları basılır → B-042 JSONL raporlamasının örneğidir.
 
 ## Policy Engine (Faz 2c)
 Karar sinyalleri (öncelik sırası): **explicit override → tip kuralı (area/service/operation) → boyut eşiği (default 8192 B) → QoS kısıtı → sağlık/fallback**.

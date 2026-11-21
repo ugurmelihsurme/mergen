@@ -2,7 +2,7 @@
 
 > Plan: [PLAN.md](PLAN.md) · Gereksinimler: [REQUIREMENTS.md](REQUIREMENTS.md) · Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
 
-## İlerleme: 5/21 → **24%** (Faz0 4/6 ▓▓▓▓▓▓▓▓░░ · Faz1 0% · Faz2 0% · Faz3 0%) · 1 BLOCKED (B-004)
+## İlerleme: 9/21 → **43%** (Faz0 4/6 ▓▓▓▓▓▓▓▓░░ · Faz1 4/5 ▓▓▓▓▓▓▓▓▓░ · Faz2 0% · Faz3 0%) · 1 BLOCKED (B-004)
 
 Skor = tamamlanan madde / toplam madde. Her `[x]` kanıt linki taşır. Son güncelleme: 2026-11-21.
 
@@ -15,10 +15,10 @@ Skor = tamamlanan madde / toplam madde. Her `[x]` kanıt linki taşır. Son gün
 - <a id="b-005"></a>- [x] **B-005** Üst CMakeLists'e transport opsiyon iskeleti (MO_TRANSPORT_ZMQ/DDS_*) + CMakePresets.json + build scriptleri → REQ-DEPLOY-01 (zemin) · *kanıt: `cmake --preset linux-x64 && cmake --build --preset && cmake --install` uçtan uca FLOW=0; `lib/` konvansiyonu preset'te sabitlendi (Fedora lib64 varyansı kapatıldı), 2026-11-21*
 
 ## Faz 1 — ZMQ + backend vtable  [0/5]
-- <a id="b-010"></a>- [ ] **B-010** libzmq 4.3.5 kaynağı `third_party/libzmq/`de; add_subdirectory, libsodium/TLS kapalı → REQ-VEND-01, REQ-DEP-01
-- <a id="b-011"></a>- [ ] **B-011** `malzmq` CMakeLists + derleme → REQ-DEP-01
-- <a id="b-012"></a>- [ ] **B-012** `include/momaldds/backend_ops.h` vtable; ZMQ ilk backend olarak sarar → REQ-ARCH-01, REQ-DEP-01
-- <a id="b-013"></a>- [ ] **B-013** pubsub_app 2-süreç demosu (config ile transport seçer) → REQ-FUNC-01
+- <a id="b-010"></a>- [x] **B-010** libzmq 4.3.5 + czmq vendor + in-tree build (add_subdirectory; libsodium/CURVE/WS kapalı) → REQ-VEND-01, REQ-DEP-01 · *kanıt: `-DMO_TRANSPORT_ZMQ=ON` ile `libzmq.a`+`libczmq.a` üretildi, ctest yeşil. **Önemli bulgu:** CNES malzmq/maltcp **czmq 3.x** API'si kullanıyor (zctx/zsocket); czmq 4.x sildi, 3.0.8 asset GitHub'da yok → **v3.0.2 tag archive** alındı (sha `czmq-3.0.2`). Vendor CMake'ine dokunmadan 4 shim (mod-shim/ClangFormat, ZEROMQ cache short-circuit, CTestCustom, policy floor). Bkz. [VENDOR.md](VENDOR.md). 2026-11-21*
+- <a id="b-011"></a>- [x] **B-011** `malzmq` CMakeLists + derleme → REQ-DEP-01 · *kanıt: `libmalzmq.a` üretildi (77 `malzmq_` sembolü); eksik `malzmq_library.h` (mal/malbinary/zmq/czmq + `byte` typedef) ve `malzmq.h` opaque typedef'leri (`malzmq_header_t`/`malzmq_ctx_t`) restore edildi; `$<BUILD_INTERFACE>` ile export-set temiz. ctest yeşil, 2026-11-21*
+- <a id="b-012"></a>- [x] **B-012** `include/momaldds/backend_ops.h` vtable; ZMQ ilk backend olarak sarar → REQ-ARCH-01, REQ-DEP-01 · *kanıt: `backend_ops.h` + `maldds/backend_registry.c` + `maldds/backend_zmq.c` (libmo_dds.a); `--map` service→port URI mapping eklendi (malzmq'ın varsayılan tek-port eşlemesi çok-süreçli yönlendirmeyi kendine geri döndürüyordu; remote PTP artık haritadan, bind portu `MO_ZMQ_BIND_PORT`'tan). Statlar backend sarmalayıcısında. 2026-11-21*
+- <a id="b-013"></a>- [x] **B-013** pubsub_app 2-süreç demosu (config ile transport seçer) → REQ-FUNC-01 · *kanıt: `demo/mo_pubsub_demo` (broker/publisher/subscriber rolleri ayrı süreçler, `--backend zmq --map URI=PORT`); uç uca test: broker 8 etkileşim (register/publish_register/publish), publisher PUBLISH MSG, subscriber NOTIFY alındı ve testupdate gövdesi çözüldü (`src_uri`, `firstsubkey=MY FirstSubkey`). Eksik `malactor` kütüphanesi (CMakeLists + malactor_library.h + opaque typedef) ve testarea snapshot'ındaki kayıp typedef/prototipler restore edildi. Her iki build ağacında ctest %100. 2026-11-21*
 - <a id="b-014"></a>- [ ] **B-014** invoke_app demosu → REQ-FUNC-02
 
 ## Faz 2a — Cyclone backend  [0/2]
