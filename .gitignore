@@ -1,11 +1,83 @@
 # Build & deploy artifacts (see DEPLOY.md)
 build/
 build-shared/
+build-zmq/
+build-*/
 install/
 deploy/
+
+# Compiled / linkable artifacts — never commit what a compiler can regenerate
 *.o
 *.obj
+*.a
+*.la
+*.lo
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.out
+*.app
+# MSVC import/static libs and debug info (Linux statics are *.a)
+*.lib
+*.exp
+*.pdb
+*.ilk
+*.idb
+*.sbr
+*.suo
+*.ncb
+
+# CMake / build-system generated
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+compile_commands.json
+*.make
+install_manifest.txt
+_deps/
+*.dir/
+Debug/
+Release/
+RelWithDebInfo/
+MinSizeRel/
+x64/
+# CMake-generated VS projects (never hand-written in this repo)
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.sln
+
+# Package config / export output (regenerated at configure/install time)
+*-config.cmake
+*Config.cmake
+*ConfigVersion.cmake
+*-targets.cmake
+*Targets.cmake
+
+# Vendor download/temp leftovers
+*.tar.gz
+*.zip
+*.tgz
+third_party/**/build/
+
+# Misc regenerables
+*.log
+*.tmp
+core
+core.[0-9]*
+*.core
+__pycache__/
+*.pyc
+tags
 
 # Editor/IDE
 .cmake/
 CMakeUserPresets.json
+# Qt Creator local settings
+CMakeLists.txt.user*
+.idea/
+.vs/
+*.swp
+*~
