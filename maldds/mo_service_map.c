@@ -32,7 +32,7 @@ const char *mo_uri_path_n(const char *uri, size_t n, size_t *len_out) {
         break;
       }
     if (p == end)
-      path = scheme + 3; /* authority only, no path part */
+      path = end; /* authority only: no path part -> empty path, matches nothing */
   }
 
   len = (size_t)(end - path);
@@ -69,7 +69,7 @@ static int split_entry(const char *entry, const char **uri_out, size_t *uri_len,
   *uri_out = entry;
   *uri_len = (size_t)(sep - entry - 1);
   *port_out = (int)port;
-  return 1;
+  return *uri_len > 0; /* "=6700" has no endpoint to match against */
 }
 
 int mo_service_map_entry_valid(const char *entry) {

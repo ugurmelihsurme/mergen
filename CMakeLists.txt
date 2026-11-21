@@ -90,6 +90,8 @@ add_subdirectory(maldds)
 if(MO_BUILD_TESTS)
   # B-013 pubsub demo (needs a transport; see demo/CMakeLists.txt)
   add_subdirectory(demo)
+  # Unit tests: pure logic, transport-independent (Catch2, vendored).
+  add_subdirectory(tests)
 endif()
 
 # Library examples
