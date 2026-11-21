@@ -202,11 +202,131 @@ int testarea_testservice_testcrossref_send_add_encoding_length_0(mal_encoder_t *
 int testarea_testservice_testcrossref_send_encode_0(void * cursor, mal_encoder_t * encoder, com_archive_archivedetails_t * element);
 int testarea_testservice_testcrossref_send_decode_0(void * cursor, mal_decoder_t * decoder, com_archive_archivedetails_t ** element_res);
 
+// Type declarations for cross-area references (B-013 restore). The vendored
+// genmal snapshot lost these; struct definitions live in the src/*.c files.
+#ifndef TESTAREA_TYPES_DECLARED
+#define TESTAREA_TYPES_DECLARED
+typedef struct _testarea_testservice_testcomposite_t testarea_testservice_testcomposite_t;
+typedef struct _testarea_testservice_testcomposite_list_t testarea_testservice_testcomposite_list_t;
+typedef struct _testarea_testservice_testfullcomposite_t testarea_testservice_testfullcomposite_t;
+typedef struct _testarea_testservice_testfullcomposite_list_t testarea_testservice_testfullcomposite_list_t;
+typedef struct _testarea_testservice_testupdate_t testarea_testservice_testupdate_t;
+typedef struct _testarea_testservice_testupdate_list_t testarea_testservice_testupdate_list_t;
+typedef struct _testarea_testservice_testfinalcompositea_t testarea_testservice_testfinalcompositea_t;
+typedef struct _testarea_testservice_testfinalcompositea_list_t testarea_testservice_testfinalcompositea_list_t;
+typedef struct _testarea_testservice_testfinalcompositeb_t testarea_testservice_testfinalcompositeb_t;
+typedef struct _testarea_testservice_testfinalcompositeb_list_t testarea_testservice_testfinalcompositeb_list_t;
+typedef struct _testarea_testenumeration_list_t testarea_testenumeration_list_t;
+#endif // TESTAREA_TYPES_DECLARED
+
 // test function
 void testarea_test(bool verbose);
 
 #ifdef __cplusplus
 }
 #endif // __cplusplus
+
+
+// Per-type headers and prototypes (B-013 restore). The vendored genmal
+// snapshot lost the area-head includes/prototypes for composite/enumeration
+// types; each header is self-contained (relies on the typedefs above).
+#include "testarea_testservice_testcomposite.h"
+#include "testarea_testservice_testcomposite_list.h"
+#include "testarea_testservice_testfullcomposite.h"
+#include "testarea_testservice_testfullcomposite_list.h"
+#include "testarea_testservice_testupdate.h"
+#include "testarea_testservice_testupdate_list.h"
+#include "testarea_testservice_testfinalcompositea.h"
+#include "testarea_testservice_testfinalcompositea_list.h"
+#include "testarea_testservice_testfinalcompositeb.h"
+#include "testarea_testservice_testfinalcompositeb_list.h"
+#include "testarea_testenumeration_list.h"
+// prototypes for generated type testarea_testservice_testcomposite (B-013 restore)
+testarea_testservice_testcomposite_t * testarea_testservice_testcomposite_new(void);
+int testarea_testservice_testcomposite_add_encoding_length_malbinary(testarea_testservice_testcomposite_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testservice_testcomposite_encode_malbinary(testarea_testservice_testcomposite_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testservice_testcomposite_decode_malbinary(testarea_testservice_testcomposite_t * self, mal_decoder_t * decoder, void * cursor);
+void testarea_testservice_testcomposite_destroy(testarea_testservice_testcomposite_t ** self_p);
+void testarea_testservice_testcomposite_test(bool verbose);
+
+// prototypes for generated type testarea_testservice_testcomposite_list (B-013 restore)
+testarea_testservice_testcomposite_list_t * testarea_testservice_testcomposite_list_new(unsigned int element_count);
+int testarea_testservice_testcomposite_list_add_encoding_length_malbinary(testarea_testservice_testcomposite_list_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testservice_testcomposite_list_encode_malbinary(testarea_testservice_testcomposite_list_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testservice_testcomposite_list_decode_malbinary(testarea_testservice_testcomposite_list_t * self, mal_decoder_t * decoder, void * cursor);
+void testarea_testservice_testcomposite_list_destroy(testarea_testservice_testcomposite_list_t ** self_p);
+void testarea_testservice_testcomposite_list_test(bool verbose);
+
+// prototypes for generated type testarea_testservice_testfullcomposite (B-013 restore)
+testarea_testservice_testfullcomposite_t * testarea_testservice_testfullcomposite_new(void);
+int testarea_testservice_testfullcomposite_add_encoding_length_malbinary(testarea_testservice_testfullcomposite_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testservice_testfullcomposite_encode_malbinary(testarea_testservice_testfullcomposite_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testservice_testfullcomposite_decode_malbinary(testarea_testservice_testfullcomposite_t * self, mal_decoder_t * decoder, void * cursor);
+void testarea_testservice_testfullcomposite_destroy(testarea_testservice_testfullcomposite_t ** self_p);
+void testarea_testservice_testfullcomposite_test(bool verbose);
+
+// prototypes for generated type testarea_testservice_testfullcomposite_list (B-013 restore)
+testarea_testservice_testfullcomposite_list_t * testarea_testservice_testfullcomposite_list_new(unsigned int element_count);
+int testarea_testservice_testfullcomposite_list_add_encoding_length_malbinary(testarea_testservice_testfullcomposite_list_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testservice_testfullcomposite_list_encode_malbinary(testarea_testservice_testfullcomposite_list_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testservice_testfullcomposite_list_decode_malbinary(testarea_testservice_testfullcomposite_list_t * self, mal_decoder_t * decoder, void * cursor);
+void testarea_testservice_testfullcomposite_list_destroy(testarea_testservice_testfullcomposite_list_t ** self_p);
+void testarea_testservice_testfullcomposite_list_test(bool verbose);
+
+// prototypes for generated type testarea_testservice_testupdate (B-013 restore)
+testarea_testservice_testupdate_t * testarea_testservice_testupdate_new(void);
+int testarea_testservice_testupdate_add_encoding_length_malbinary(testarea_testservice_testupdate_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testservice_testupdate_encode_malbinary(testarea_testservice_testupdate_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testservice_testupdate_decode_malbinary(testarea_testservice_testupdate_t * self, mal_decoder_t * decoder, void * cursor);
+void testarea_testservice_testupdate_destroy(testarea_testservice_testupdate_t ** self_p);
+void testarea_testservice_testupdate_test(bool verbose);
+
+// prototypes for generated type testarea_testservice_testupdate_list (B-013 restore)
+testarea_testservice_testupdate_list_t * testarea_testservice_testupdate_list_new(unsigned int element_count);
+int testarea_testservice_testupdate_list_add_encoding_length_malbinary(testarea_testservice_testupdate_list_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testservice_testupdate_list_encode_malbinary(testarea_testservice_testupdate_list_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testservice_testupdate_list_decode_malbinary(testarea_testservice_testupdate_list_t * self, mal_decoder_t * decoder, void * cursor);
+void testarea_testservice_testupdate_list_destroy(testarea_testservice_testupdate_list_t ** self_p);
+void testarea_testservice_testupdate_list_test(bool verbose);
+
+// prototypes for generated type testarea_testservice_testfinalcompositea (B-013 restore)
+testarea_testservice_testfinalcompositea_t * testarea_testservice_testfinalcompositea_new(void);
+int testarea_testservice_testfinalcompositea_add_encoding_length_malbinary(testarea_testservice_testfinalcompositea_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testservice_testfinalcompositea_encode_malbinary(testarea_testservice_testfinalcompositea_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testservice_testfinalcompositea_decode_malbinary(testarea_testservice_testfinalcompositea_t * self, mal_decoder_t * decoder, void * cursor);
+void testarea_testservice_testfinalcompositea_destroy(testarea_testservice_testfinalcompositea_t ** self_p);
+void testarea_testservice_testfinalcompositea_test(bool verbose);
+
+// prototypes for generated type testarea_testservice_testfinalcompositea_list (B-013 restore)
+testarea_testservice_testfinalcompositea_list_t * testarea_testservice_testfinalcompositea_list_new(unsigned int element_count);
+int testarea_testservice_testfinalcompositea_list_add_encoding_length_malbinary(testarea_testservice_testfinalcompositea_list_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testservice_testfinalcompositea_list_encode_malbinary(testarea_testservice_testfinalcompositea_list_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testservice_testfinalcompositea_list_decode_malbinary(testarea_testservice_testfinalcompositea_list_t * self, mal_decoder_t * decoder, void * cursor);
+void testarea_testservice_testfinalcompositea_list_destroy(testarea_testservice_testfinalcompositea_list_t ** self_p);
+void testarea_testservice_testfinalcompositea_list_test(bool verbose);
+
+// prototypes for generated type testarea_testservice_testfinalcompositeb (B-013 restore)
+testarea_testservice_testfinalcompositeb_t * testarea_testservice_testfinalcompositeb_new(void);
+int testarea_testservice_testfinalcompositeb_add_encoding_length_malbinary(testarea_testservice_testfinalcompositeb_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testservice_testfinalcompositeb_encode_malbinary(testarea_testservice_testfinalcompositeb_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testservice_testfinalcompositeb_decode_malbinary(testarea_testservice_testfinalcompositeb_t * self, mal_decoder_t * decoder, void * cursor);
+void testarea_testservice_testfinalcompositeb_destroy(testarea_testservice_testfinalcompositeb_t ** self_p);
+void testarea_testservice_testfinalcompositeb_test(bool verbose);
+
+// prototypes for generated type testarea_testservice_testfinalcompositeb_list (B-013 restore)
+testarea_testservice_testfinalcompositeb_list_t * testarea_testservice_testfinalcompositeb_list_new(unsigned int element_count);
+int testarea_testservice_testfinalcompositeb_list_add_encoding_length_malbinary(testarea_testservice_testfinalcompositeb_list_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testservice_testfinalcompositeb_list_encode_malbinary(testarea_testservice_testfinalcompositeb_list_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testservice_testfinalcompositeb_list_decode_malbinary(testarea_testservice_testfinalcompositeb_list_t * self, mal_decoder_t * decoder, void * cursor);
+void testarea_testservice_testfinalcompositeb_list_destroy(testarea_testservice_testfinalcompositeb_list_t ** self_p);
+void testarea_testservice_testfinalcompositeb_list_test(bool verbose);
+
+// prototypes for generated type testarea_testenumeration_list (B-013 restore)
+testarea_testenumeration_list_t * testarea_testenumeration_list_new(unsigned int element_count);
+int testarea_testenumeration_list_add_encoding_length_malbinary(testarea_testenumeration_list_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testenumeration_list_encode_malbinary(testarea_testenumeration_list_t * self, mal_encoder_t * encoder, void * cursor);
+int testarea_testenumeration_list_decode_malbinary(testarea_testenumeration_list_t * self, mal_decoder_t * decoder, void * cursor);
+void testarea_testenumeration_list_destroy(testarea_testenumeration_list_t ** self_p);
+void testarea_testenumeration_list_test(bool verbose);
 
 #endif // __TESTAREA_H_INCLUDED__

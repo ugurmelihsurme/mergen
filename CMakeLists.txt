@@ -12,6 +12,10 @@ enable_testing()
 # CMake utility directory
 set(CMAKE_UTIL_DIR ${PROJECT_SOURCE_DIR}/cmake)
 
+# ctest picks CTestCustom.cmake up from the build-tree root; ship ours so
+# vendor-registered tests (e.g. czmq_selftest) are ignored consistently.
+configure_file(${CMAKE_UTIL_DIR}/CTestCustom.cmake ${CMAKE_BINARY_DIR}/CTestCustom.cmake COPYONLY)
+
 # ---------------------------------------------------------------------------
 # Transport / feature options (B-005, see BACKLOG.md).
 # Transports are additive; every backend implements the mo_backend_ops vtable
@@ -32,12 +36,60 @@ endif()
 add_subdirectory(ccsdsmo_malc_plusdds)
 
 if(MO_TRANSPORT_ZMQ)
+  # Vendor build flags — see third_party/*/UPSTREAM.md and VENDOR.md
+  set(CMAKE_POLICY_VERSION_MINIMUM 3.5)   # libzmq 4.3.5 declares cmake_minimum_required(2.8.12); CMake 4.x floor
+  set(BUILD_SHARED   OFF CACHE BOOL "" FORCE)
+  set(ENABLE_DRAFTS  OFF CACHE BOOL "" FORCE)
+  set(ENABLE_WS      OFF CACHE BOOL "" FORCE)
+  set(BUILD_TESTS    OFF CACHE BOOL "" FORCE)
+  set(WITH_DOC       OFF CACHE BOOL "" FORCE)
+  set(LIBZMQ_PEDANTIC OFF CACHE BOOL "" FORCE)
+  # clang-format convenience targets from libzmq+czmq collide in one tree;
+  # shadow the module with a no-op (see cmake/mod-shim/ClangFormat.cmake).
+  list(INSERT CMAKE_MODULE_PATH 0 "${CMAKE_UTIL_DIR}/mod-shim")
   add_subdirectory(third_party/libzmq EXCLUDE_FROM_ALL)
+
+  # czmq 3.0.2 — CNES malzmq/maltcp require the czmq 3.x API (zctx/zsocket/
+  # zloop/zpoller/zhash/zmsg); czmq 4.x removed it, and 3.0.8 release assets
+  # are gone from GitHub, so we vendor the v3.0.2 tag (API-compatible patch).
+  # Its bundled FindZeroMQ.cmake is pkg-config based; short-circuit its
+  # find_path/find_library cache with the in-tree vendored target (no vendor
+  # file is edited).
+  set(ZEROMQ_INCLUDE_DIRS
+      ${libzmq_SOURCE_DIR}/include
+      ${libzmq_BINARY_DIR}
+      CACHE PATH "in-tree vendored libzmq (short-circuits czmq FindZeroMQ)" FORCE)
+  set(ZEROMQ_LIBRARIES libzmq-static CACHE STRING "in-tree vendored libzmq target" FORCE)
+
+  add_subdirectory(third_party/czmq EXCLUDE_FROM_ALL)
+
+  # Include dirs for consumers of vendored zmq/czmq (their CMake sets includes
+  # directory-wide, not via target INTERFACE). czmq paths first: both projects
+  # generate a platform.h and czmq.h must resolve to czmq's own copy.
+  set(MO_ZMQ_INCLUDE_DIRS
+      ${CMAKE_SOURCE_DIR}/third_party/czmq/include
+      ${czmq_BINARY_DIR}
+      ${CMAKE_SOURCE_DIR}/third_party/libzmq/include
+      ${libzmq_BINARY_DIR}
+      CACHE INTERNAL "vendored zmq/czmq include dirs")
+
   add_subdirectory(ccsdsmo_malc_plusdds/malzmq)
+  # malactor: czmq 3.x zactor wrapper for MAL endpoints (needed by B-013 demo)
+  add_subdirectory(ccsdsmo_malc_plusdds/malactor)
+  # Generated CCSDS test types used by the demo (B-013)
+  add_subdirectory(ccsdsmo_malc_plusdds/test/testarea)
 endif()
 
 if(MO_TRANSPORT_MALTCP)
   add_subdirectory(ccsdsmo_malc_plusdds/maltcp)
+endif()
+
+# mo_dds core: backend vtable + registry (B-012). Must come after transports.
+add_subdirectory(maldds)
+
+if(MO_BUILD_TESTS)
+  # B-013 pubsub demo (needs a transport; see demo/CMakeLists.txt)
+  add_subdirectory(demo)
 endif()
 
 # Library examples

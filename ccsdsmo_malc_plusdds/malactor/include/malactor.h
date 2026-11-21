@@ -33,6 +33,7 @@ extern "C" {
 #endif
 
 #include "malactor_library.h"
+#include "mal_actor.h"  /* public actor API (mal_actor.h includes us back guarded) */
 
 void malactor_test(bool verbose);
 

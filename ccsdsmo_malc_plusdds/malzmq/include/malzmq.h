@@ -34,6 +34,11 @@ extern "C" {
 
 #include "malzmq_library.h"
 
+/* Opaque types (structs are defined in the .c files) — restored typedefs that
+ * the vendored copy was missing (B-011, see BACKLOG.md). */
+typedef struct _malzmq_header_t malzmq_header_t;
+typedef struct _malzmq_ctx_t malzmq_ctx_t;
+
 extern clog_logger_t malzmq_logger;
 
 void malzmq_set_log_level(int level);
@@ -81,6 +86,9 @@ int malzmq_decode_message(malzmq_header_t *malzmq_header,
 
 int malzmq_decode_uri_to(malzmq_header_t *malzmq_header,
 	mal_decoder_t *decoder, char *bytes, unsigned int length, mal_uri_t **uri_to);
+
+#include "malzmq_header.h"
+#include "malzmq_ctx.h"
 
 #ifdef __cplusplus
 }
