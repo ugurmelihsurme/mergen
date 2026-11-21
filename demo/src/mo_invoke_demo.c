@@ -4,12 +4,16 @@
  * selected at launch through the mo_backend_ops vtable.
  *
  *   MO_ZMQ_BIND_PORT=6800 mo_invoke_demo --role provider --port 6666 \
- *       --map=malzmtp://localhost:6666/invoke_app/myprovider=6800
- *   MO_ZMQ_BIND_PORT=6802 mo_invoke_demo --role consumer --port 6666 \
- *       --map=malzmtp://localhost:6666/invoke_app/myprovider=6800
+ *       --map=malzmtp://localhost:6666/invoke_app/myprovider=6800 \
+ *       --map=malzmtp://localhost:6666/invoke_app/myconsumer=6802
+ *
+ * Both map entries are required: the consumer sends to myprovider, and the
+ * provider answers to the myconsumer URI (a missing entry sends the reply to
+ * the canonical port, i.e. back into the sender's own ROUTER).
  *
  * The consumer sends one testarea/testinvoke request at startup (CNES app
- * behaviour) and prints the provider response; Ctrl-C stops either side.
+ * behaviour), prints the provider response and exits. The provider stays up
+ * as a service; Ctrl-C stops either side.
  *
  * MIT — mo_dds_app
  */
@@ -19,6 +23,8 @@
 #include <string.h>
 
 #include "momaldds/backend_ops.h"
+#include "app_shutdown.h"
+#include "map_args.h"
 #include "malbinary_encoder.h"
 #include "malbinary_decoder.h"
 #include "invoke_app.h"
@@ -42,24 +48,15 @@ static void usage(const char *argv0) {
           "  --backend zmq        transport (default: first available)\n"
           "  --host HOST          transport host (default: localhost)\n"
           "  --port PORT          canonical URI base port (default: 6666)\n"
-          "  --map URI=PORT       route messages for endpoint URI to PORT\n",
+          "  --map URI=PORT       route messages for endpoint URI to PORT (one\n"
+          "                       entry per service, including this process's)\n",
           argv0);
 }
 
-#define MO_MAX_MAP 15
-static const char *g_map_entries[MO_MAX_MAP + 1];
-static unsigned g_map_count;
+static mo_map_args_t g_map_args;
 
 static int add_map_entry(const char *arg) {
-  const char *eq = strrchr(arg, '=');
-  char *entry;
-  if (!eq || g_map_count >= MO_MAX_MAP)
-    return -1;
-  entry = (char *)malloc((size_t)(eq - arg) + strlen(eq + 1) + 1);
-  memcpy(entry, arg, (size_t)(eq - arg));
-  strcpy(entry + (eq - arg), eq + 1);
-  g_map_entries[g_map_count++] = entry;
-  return 0;
+  return mo_map_args_add(&g_map_args, arg);
 }
 /* --- app wiring (ported from ccsdsmo_malc_plusdds/test/invoke_app/src/invoke_app.c) --- */
 
@@ -97,6 +94,11 @@ int invoke_app_create_consumer(bool verbose, mal_ctx_t *mal_ctx,
   printf(" * mo_invoke_demo: consumer actor: %s\n",
          mal_actor_get_uri(consumer_actor));
   return consumer_actor ? 0 : -1;
+}
+
+void invoke_app_stop_transport(void) {
+  if (g_backend)
+    mo_backend_stop(g_backend); /* unblocks mo_backend_start (zloop) */
 }
 
 /* === MAIN === */
@@ -158,7 +160,7 @@ int main(int argc, char **argv) {
   }
 
   g_backend = mo_backend_create_ex(backend_name, host, port,
-                                   g_map_count ? g_map_entries : NULL);
+                                   mo_map_args_vector(&g_map_args));
   if (!g_backend) {
     fprintf(stderr, "mo_invoke_demo: cannot create %s backend on %s:%s\n",
             backend_name, host, port);
@@ -193,14 +195,8 @@ int main(int argc, char **argv) {
          (unsigned long long)g_backend->stats.rx_messages,
          (unsigned long long)g_backend->stats.errors);
 
-  if (consumer_actor) {
-    mal_actor_join(consumer_actor);
-    mal_actor_destroy(mal_ctx, &consumer_actor);
-  }
-  if (provider_actor) {
-    mal_actor_join(provider_actor);
-    mal_actor_destroy(mal_ctx, &provider_actor);
-  }
+  mo_app_destroy_actor(mal_ctx, &consumer_actor);
+  mo_app_destroy_actor(mal_ctx, &provider_actor);
 
   mo_backend_destroy(g_backend);
   g_backend = NULL;

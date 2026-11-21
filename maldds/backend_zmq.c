@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "momaldds/backend_ops.h"
+#include "momaldds/mo_service_map.h"
 #include "malzmq.h"
 
 typedef struct {
@@ -22,82 +23,29 @@ typedef struct {
   mo_service_map_t service_map; /* not owned */
 } zmq_impl_t;
 
-/* ---- service->port URI mapping (see mo_service_map_t in backend_ops.h) ----
+/* ---- service->port URI mapping ------------------------------------------
  * Default malzmq mapping sends all traffic to tcp://<uri-host>:<uri-port>,
  * which loops back into the sender's own ROUTER when several processes share
- * one base port. Map entries are "<endpoint-uri><port>" (full target URIs),
- * e.g. "malzmtp://localhost/pubsub_app/broker6700" -> traffic to the broker
- * goes to tcp://localhost:6700. */
+ * one base port. The URI->port resolution itself lives in mo_service_map
+ * (pure logic, unit-tested); this file only bridges it to malzmq's mapping
+ * hooks. */
 
 static zmq_impl_t *g_zmq_map_impl = NULL; /* single backend per process */
 
-/* Path part of a MAL URI: "malzmtp://host:port/app/service" -> "app/service"
- * (trailing '/' ignored). Map lookups compare paths so an entry keeps working
- * when the canonical port in the URI differs from the socket port.
- * `n` bounds the input: map entries carry the port right after the URI. */
-static const char *zmq_uri_path_n(const char *uri, size_t n, size_t *len) {
-  const char *end = uri + n;
-  const char *scheme = NULL;
-  const char *p;
-  const char *path = uri;
-
-  for (p = uri; p + 2 < end; p++)
-    if (p[0] == ':' && p[1] == '/' && p[2] == '/') {
-      scheme = p;
-      break;
-    }
-  if (scheme) {
-    path = scheme + 3;
-    for (p = path; p < end; p++)
-      if (*p == '/') {
-        path = p + 1;
-        break;
-      }
-    if (p == end)
-      path = scheme + 3; /* no path part at all */
-  }
-  n = (size_t)(end - path);
-  while (n > 0 && path[n - 1] == '/')
-    n--;
-  *len = n;
-  return path;
-}
-
-static int zmq_path_equal(const char *a, size_t alen, const char *b, size_t blen) {
-  return alen == blen && alen > 0 && strncmp(a, b, alen) == 0;
-}
-
+/* Thin bridge used by the malzmq mapping hooks below: resolve through
+ * mo_service_map, and trace the fallback so a missing --map entry (which
+ * silently sends the reply back into this process) is visible. */
 static int zmq_mapped_port(mo_service_map_t map, const char *uri, int fallback) {
-  size_t uri_len;
-  const char *uri_path;
-  int i;
+  int port;
 
   if (!map || !uri)
     return fallback;
-  uri_path = zmq_uri_path_n(uri, strlen(uri), &uri_len);
-  for (i = 0; map[i]; i++) {
-    const char *entry = map[i];
-    size_t elen = strlen(entry);
-    size_t digits = 0;
-    size_t entry_uri_len;
-    const char *entry_path;
-    int p;
-
-    while (digits < elen && isdigit((unsigned char)entry[elen - 1 - digits]))
-      digits++;
-    if (digits == 0 || digits == elen)
-      continue;
-    entry_path = zmq_uri_path_n(entry, elen - digits, &entry_uri_len);
-    if (!zmq_path_equal(entry_path, entry_uri_len, uri_path, uri_len))
-      continue;
-    p = atoi(entry + (elen - digits));
-    if (p > 0)
-      return p;
-  }
-  if (getenv("MO_DDS_ZMQ_MAP_DEBUG"))
-    fprintf(stderr, "mo_backend_zmq: no map entry for '%s' (path matched, %s)\n",
-            uri, "falling back to the URI port");
-  return fallback;
+  port = mo_service_map_resolve(map, uri, fallback);
+  if (port == fallback && getenv("MO_DDS_ZMQ_MAP_DEBUG"))
+    fprintf(stderr,
+            "mo_backend_zmq: no map entry for '%s'; falling back to the URI port %d\n",
+            uri, fallback);
+  return port;
 }
 
 static mal_uri_t *map_get_local_ptp(mal_uri_t *maluri) {
@@ -175,12 +123,20 @@ static int zmq_create(mo_backend_t *self, const char *hostname, const char *port
   return 0;
 
 fail:
-  if (impl->zctx)
-    malzmq_ctx_destroy((void **)&impl->zctx); /* also frees header */
-  else if (impl->header)
-    free(impl->header);
-  if (impl->mal_ctx)
+  /* Ownership: mal_ctx_destroy() runs the binding destructor
+   * (malzmq_ctx_destroy), which frees the malzmq context AND the header.
+   * Destroying impl->zctx here as well would free them twice. Only when the
+   * binding was never installed (malzmq_ctx_new failed) may the pieces be
+   * released directly — and then mal_ctx_destroy must not be called either,
+   * because it dispatches through a NULL binding hook. */
+  if (impl->zctx) {
+    impl->zctx = NULL;
+    impl->header = NULL;
     mal_ctx_destroy(&impl->mal_ctx);
+  } else {
+    free(impl->header);
+    free(impl->mal_ctx);
+  }
   free(impl->hostname);
   free(impl->port);
   free(impl);
@@ -202,11 +158,11 @@ static void zmq_destroy(mo_backend_t *self) {
   zmq_impl_t *impl = (zmq_impl_t *)self->impl;
   if (!impl)
     return;
-  /* malzmq_ctx_destroy frees the header internally (no public header dtor). */
-  if (impl->zctx)
-    malzmq_ctx_destroy((void **)&impl->zctx);
-  else if (impl->header)
-    free(impl->header);
+  /* mal_ctx_destroy() owns the binding context: it calls malzmq_ctx_destroy,
+   * which also frees the header. impl->zctx must not be destroyed here (the
+   * mal_ctx copy of the pointer would dangle and be freed twice). */
+  impl->zctx = NULL;
+  impl->header = NULL;
   if (impl->mal_ctx)
     mal_ctx_destroy(&impl->mal_ctx);
   if (g_zmq_map_impl == impl)

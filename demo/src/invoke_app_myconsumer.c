@@ -233,9 +233,14 @@ int invoke_app_myconsumer_testarea_testservice_testinvoke_response(
 
   printf("Consumer done.\n");
 
-  mal_actor_term(provider_actor);
-  mal_actor_join(provider_actor);
-  mal_actor_term(consumer_actor);
+  /* CNES runs provider and consumer in one process and terminates both
+   * actors here. This demo splits them, so only one actor exists per
+   * process: terminate whichever it is, then leave the transport loop. */
+  if (provider_actor)
+    mal_actor_term(provider_actor);
+  if (consumer_actor)
+    mal_actor_term(consumer_actor);
+  invoke_app_stop_transport();
 
 	return 0;
 }

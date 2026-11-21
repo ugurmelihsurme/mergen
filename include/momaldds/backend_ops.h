@@ -21,13 +21,10 @@ extern "C" {
 
 struct mo_backend;
 
-/* Optional service->port overrides: array of "<endpoint-uri><port>" strings
- * (e.g. "malzmtp://localhost:6666/pubsub_app/broker6700"), NULL-terminated or
- * NULL. Needed on transports whose default URI mapping derives the socket port
- * from the MAL URI port only (e.g. malzmq): without distinct ports per
- * endpoint, cross-process routing loops back into the sender. Phase-2c policy
- * file (mo_dds_router.json) will replace this quick option. */
-typedef const char *const *mo_service_map_t;
+/* Service->port overrides for transports that derive the socket port from the
+ * MAL URI alone. Type + resolution live in momaldds/mo_service_map.h so the
+ * logic is shared by every backend and unit-tested on its own. */
+#include "momaldds/mo_service_map.h"
 
 /* Per-backend counters; maintained by mo_backend_* wrappers so the core
  * reporting layer (B-042, REQ-REP-01) has a single source of truth. */

@@ -22,6 +22,11 @@ int invoke_app_create_consumer(bool verbose, mal_ctx_t *mal_ctx,
 extern mal_actor_t *provider_actor;
 extern mal_actor_t *consumer_actor;
 
+/* Leaves the transport event loop so main() can join/destroy the actors.
+ * Defined in mo_invoke_demo.c; lets an interaction handler end the process
+ * once it has produced its result (split-process demo, B-014). */
+void invoke_app_stop_transport(void);
+
 #ifdef __cplusplus
 }
 #endif

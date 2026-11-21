@@ -357,8 +357,14 @@ int pubsub_app_mypublisher_on_publish_deregister_ack(void *self, mal_ctx_t *mal_
 
   printf("\n\n-------------------- PUBLISH_DEREGISTER_ACK -----------------\n\n");//NTA tmp
 
-  mal_actor_term(broker_actor);
-  mal_actor_term(publisher_actor);
+  /* CNES runs broker+publisher+subscriber in one process and terminates the
+   * broker here; this demo splits them, so only the actors this process owns
+   * may be terminated — then leave the transport loop and let main() exit. */
+  if (broker_actor)
+    mal_actor_term(broker_actor);
+  if (publisher_actor)
+    mal_actor_term(publisher_actor);
+  pubsub_app_stop_transport();
 
   return rc;
 }

@@ -2,6 +2,7 @@
 # Static, header-only today; becomes libmomaldds in Phase 3 (B-051/B-061).
 add_library(mo_dds STATIC
     backend_registry.c
+    mo_service_map.c
 )
 
 target_include_directories(mo_dds PUBLIC

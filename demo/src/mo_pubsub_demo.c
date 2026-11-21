@@ -17,6 +17,8 @@
 #include <string.h>
 
 #include "momaldds/backend_ops.h"
+#include "app_shutdown.h"
+#include "map_args.h"
 #include "malbinary_encoder.h"
 #include "malbinary_decoder.h"
 #include "pubsub_app.h"
@@ -115,6 +117,11 @@ static void on_signal(int sig) {
     mo_backend_stop(g_backend); /* unblocks mo_backend_start (zloop) */
 }
 
+void pubsub_app_stop_transport(void) {
+  if (g_backend)
+    mo_backend_stop(g_backend);
+}
+
 static void usage(const char *argv0) {
   fprintf(stderr,
           "usage: %s --role broker|publisher|subscriber [options]\n"
@@ -127,20 +134,10 @@ static void usage(const char *argv0) {
           argv0);
 }
 
-#define MO_MAX_MAP 15
-static const char *g_map_entries[MO_MAX_MAP + 1]; /* "<uri><port>" strings */
-static unsigned g_map_count;
+static mo_map_args_t g_map_args;
 
 static int add_map_entry(const char *arg) {
-  char *eq = strrchr(arg, '=');
-  char *entry;
-  if (!eq || g_map_count >= MO_MAX_MAP)
-    return -1;
-  entry = (char *)malloc((size_t)(eq - arg) + strlen(eq + 1) + 1);
-  memcpy(entry, arg, (size_t)(eq - arg));
-  strcpy(entry + (eq - arg), eq + 1);
-  g_map_entries[g_map_count++] = entry;
-  return 0;
+  return mo_map_args_add(&g_map_args, arg);
 }
 
 int main(int argc, char **argv) {
@@ -204,7 +201,7 @@ int main(int argc, char **argv) {
   }
 
   g_backend = mo_backend_create_ex(backend_name, host, port,
-                                   g_map_count ? g_map_entries : NULL);
+                                   mo_map_args_vector(&g_map_args));
   if (!g_backend) {
     fprintf(stderr, "mo_pubsub_demo: cannot create %s backend on %s:%s\n",
             backend_name, host, port);
@@ -246,19 +243,12 @@ int main(int argc, char **argv) {
          (unsigned long long)g_backend->stats.rx_messages,
          (unsigned long long)g_backend->stats.errors);
 
-  /* Actors live on the mal_ctx owned by the backend: reap them first. */
-  if (publisher_actor) {
-    mal_actor_join(publisher_actor);
-    mal_actor_destroy(mal_ctx, &publisher_actor);
-  }
-  if (subscriber_actor) {
-    mal_actor_join(subscriber_actor);
-    mal_actor_destroy(mal_ctx, &subscriber_actor);
-  }
-  if (broker_actor) {
-    mal_actor_join(broker_actor);
-    mal_actor_destroy(mal_ctx, &broker_actor);
-  }
+  /* Actors live on the mal_ctx owned by the backend: reap them first. A role
+   * that was never told to stop (the broker is pure service) must be
+   * terminated here or mal_actor_join() would spin forever. */
+  mo_app_destroy_actor(mal_ctx, &publisher_actor);
+  mo_app_destroy_actor(mal_ctx, &subscriber_actor);
+  mo_app_destroy_actor(mal_ctx, &broker_actor);
 
   mo_backend_destroy(g_backend);
   g_backend = NULL;

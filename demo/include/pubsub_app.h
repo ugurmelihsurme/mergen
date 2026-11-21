@@ -52,6 +52,11 @@ extern mal_actor_t *publisher_actor;
 extern mal_actor_t *subscriber_actor;
 extern mal_actor_t *broker_actor;
 
+/* Leaves the transport event loop so main() can join/destroy the actors.
+ * Defined in mo_pubsub_demo.c: a role that has finished its interaction uses
+ * this instead of terminating the actors of the other processes (B-013). */
+void pubsub_app_stop_transport(void);
+
 #ifdef __cplusplus
 }
 #endif
