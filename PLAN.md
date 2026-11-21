@@ -1,0 +1,33 @@
+# PLAN — CCSDS MO over DDS (mo_dds_app)
+
+> **Gereksinimler:** [REQUIREMENTS.md](REQUIREMENTS.md) · **Takip:** [BACKLOG.md](BACKLOG.md) · **Tasarım:** [ARCHITECTURE.md](ARCHITECTURE.md) · **Deploy:** [DEPLOY.md](DEPLOY.md) · **Vendor:** [VENDOR.md](VENDOR.md)
+
+**Goal:** CCSDS Mission Operations (CNES libccsdsmo, vendor'lı) üzerine takılabilir transport backend'leri (ZMQ → Cyclone DDS → Fast DDS), boyut/tip bazlı otomatik yönlendirme + JSON raporlama ve bunu dışarıya açan facade/REST API; her şey kapalı ağda sadece derleyiciyle derlenebilir (tüm 3P kaynak vendor).
+
+**Architecture:** CNES `mal_binding` arayüzünün üstüne `dds_backend_ops` vtable katmanı; `maldds_core` mesaj eşleme + policy engine + metrics taşır. Backend'ler derleme opsiyonlarıyla seçilir. Deploy paketi self-contained statik link varsayılanıdır.
+
+**Tech Stack:** C11 (CNES çekirdeği), CMake ≥3.17, ZeroMQ 4.3.5 (MPL-2.0), Eclipse Cyclone DDS (EPL-2.0), eProsima Fast DDS+fastcdr+foonathan_memory (Apache-2.0), ileride cpp-httplib (MIT) facade.
+
+## Global Constraints
+- Build internet erişimi gerektirmez; 3P kaynaklar `third_party/` altında ([VENDOR.md](VENDOR.md)).
+- Varsayılan: statik link (`BUILD_SHARED_LIBS=OFF`), Release.
+- `maltcp` Windows build'inde kapalı (pthread); libsodium/TLS kapalı.
+- GCC/Clang/MSVC uyumu; C standardı: C99+ (modüllerde gerekçeli istisna olabilir).
+- Bir backlog maddesi kanıtsız DONE edilmez ([REQUIREMENTS.md](REQUIREMENTS.md) kabul kuralı).
+
+## Fazlar
+| Faz | Çıktı | Doğrulama | Backlog |
+|---|---|---|---|
+| 0 | mal zinciri in-tree derlenir; encoding roundtrip; compat shim; opsiyon iskeleti | `testencoding` exit 0; MinGW smoke | [B-000..005](BACKLOG.md#faz-0--temel-zincir--vendor-altyapısı) |
+| 1 | libzmq vendor, malzmq, `backend_ops.h` vtable, pubsub+invoke demoları | 2 süreçli canlı demo | [B-010..014](BACKLOG.md#faz-1--zmq--backend-vtable) |
+| 2a | cyclonedds vendor, maldds_core + Cyclone backend | aynı demo DDS üzerinden | [B-020..021](BACKLOG.md#faz-2a--cyclone-backend) |
+| 2b | fastdds vendor + C wrapper backend | aynı demo FastDDS üzerinden | [B-030..031](BACKLOG.md#faz-2b--fast-dds-backend) |
+| 2c | Policy engine + fallback + JSONL/JSON raporlama + benchmark | büyük/küçük mesaj otomatik yönlenir, JSONL kanıtı | [B-041..043](BACKLOG.md#faz-2c--policy--raporlama) |
+| 3 | Facade C API, REST JSON (NiFi uyumlu), deploy paketleri | clean-checkout offline build + paket demosu | [B-051..063](BACKLOG.md#faz-3--api--deploy) |
+
+## Kararlar (kilitli)
+1. Cyclone-first sıralama (C API, saf C çekirdeğe uyum); FastDDS büyük mesaj için ikinci backend.
+2. Policy default: ≤8KB→cyclone, >8KB→fastdds; tip/override kuralları config'de. ([ARCHITECTURE.md](ARCHITECTURE.md#policy-engine))
+3. Raporlama JSONL akış + pencereli stats JSON; REST sonra aynı şemayı sunar.
+4. Dağıtım: `deploy/<platform>/` self-contained; tüketici `find_package(moMalDDS)` veya drop-in.
+5. CNES kodu mümkün olduğunca az değiştirilir; yapısal değişiklikler gerekçeli ve commit'te notlu.

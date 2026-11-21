@@ -23,6 +23,8 @@
  */
 
 #include "malsplitbinary.h"
+#include "malsplitbinary_encoder.h"
+#include "malbinary_encoder.h"
 
 mal_encoder_t *malsplitbinary_encoder_new() {
   mal_encoder_t *self = (mal_encoder_t *) malloc(sizeof(mal_encoder_t));

@@ -796,7 +796,7 @@ int malbinary_encoder_encode_attribute(mal_encoder_t *encoder, void *cursor, uns
 // NOTE: The malbinary encoding functions should be private and only used through
 // the mal_encoder_t structure.
 
-void malbinary_init_encode_functions2(mal_encoder_t *self) {
+void malbinary_init_encode_functions(mal_encoder_t *self) {
 
     mal_encoder_initialize_functions(self,
       malbinary_encoder_new_cursor,

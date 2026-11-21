@@ -10,12 +10,14 @@ project(mal VERSION 1.0.1 DESCRIPTION "mal description")
 #include(${CMAKE_UTIL_DIR}/LibFindMacros.cmake)
 include(${CMAKE_UTIL_DIR}/SimpleFindPackage.cmake)
 
+if(NOT TARGET malutil)
 set(malutil_ROOT  "${CMAKE_INSTALL_PREFIX}")
 message(STATUS "[THAT]:[${CMAKE_CURRENT_LIST_FILE}:${CMAKE_CURRENT_LIST_LINE}] [MAL CMakelist.txt]${malutil_ROOT}")
 
 simpleFind(malutil clog.h)
+endif()
 
-
+if(NOT TARGET malattributes)
 set(malattributes_ROOT  "${CMAKE_INSTALL_PREFIX}")
 message(STATUS "[THAT]:[${CMAKE_CURRENT_LIST_FILE}:${CMAKE_CURRENT_LIST_LINE}] [MAL CMakelist.txt]${malattributes_ROOT}")
 
@@ -25,6 +27,7 @@ simpleFind(malattributes malattributes.h
     mal_identifier.h
     mal_string.h
     mal_uri.h)
+endif()
 
 
 # Set environment variables
@@ -143,7 +146,7 @@ set(HEADERS_PUBLIC
 
 include(${CMAKE_UTIL_DIR}/LibraryConfig.cmake)
 ##
-target_link_libraries(mal PRIVATE
+target_link_libraries(mal PUBLIC
                        malutil
                        malattributes
 )
@@ -152,10 +155,12 @@ target_link_libraries(mal PRIVATE
 # so that we will find TutorialConfig.h
 message("[${CMAKE_CURRENT_LIST_FILE} ${CMAKE_CURRENT_LIST_LINE} THAT]:${malutil_INCLUDE_DIR}")
 
+if(NOT TARGET malutil OR NOT TARGET malattributes)
 target_include_directories(mal PUBLIC
                           "${malutil_INCLUDE_DIR}"
                           "${malattributes_INCLUDE_DIR}"
 )
+endif()
 
 
 

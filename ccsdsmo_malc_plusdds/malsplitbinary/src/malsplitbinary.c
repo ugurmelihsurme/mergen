@@ -31,7 +31,8 @@ void malsplitbinary_set_log_level(int level) {
 }
 
 //decode bitfield most significant
-unsigned int malbinary_read_uvarinteger(char *bytes) {
+// NOTE: file-local helpers; public equivalents live in libmalbinary (B-002 link fix)
+static unsigned int malbinary_read_uvarinteger(char *bytes) {
   unsigned int index = 0;
   unsigned int value = 0;
   int i;
@@ -42,7 +43,7 @@ unsigned int malbinary_read_uvarinteger(char *bytes) {
   return value | b << i;
 }
 
-int malbinary_var_uinteger_encoding_length(unsigned int value) {
+static int malbinary_var_uinteger_encoding_length(unsigned int value) {
   if (value == 0) return 1;
   int ret = 0;
   for (int i = 0; i < 32; i += 7) {
@@ -54,7 +55,7 @@ int malbinary_var_uinteger_encoding_length(unsigned int value) {
   return ret;
 }
 
-void malbinary_write_uvarinteger(unsigned int value, char *bytes)
+static void malbinary_write_uvarinteger(unsigned int value, char *bytes)
 {
   unsigned int index = 0;
   while ((value & -128) != 0)

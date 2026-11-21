@@ -5,14 +5,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include(${CMAKE_UTIL_DIR}/SimpleFindPackage.cmake)
 
+if(NOT TARGET malbinary)
 set(malbinary_ROOT  "${CMAKE_INSTALL_PREFIX}")
 message(STATUS "[THAT]:[${CMAKE_CURRENT_LIST_FILE}:${CMAKE_CURRENT_LIST_LINE}] [MAL CMakelist.txt]${malbinary_ROOT}")
 
-simpleFind(mal
+simpleFind(malbinary
     malbinary_decoder.h
     malbinary_encoder.h
     malbinary.h
 )
+endif()
 
 # Set environment variables
 include(${CMAKE_UTIL_DIR}/SetEnv.cmake)
@@ -40,14 +42,16 @@ set(HEADERS_PUBLIC
 include(${CMAKE_UTIL_DIR}/LibraryConfig.cmake)
 
 ##
-target_link_libraries(malsplitbinary PRIVATE
+target_link_libraries(malsplitbinary PUBLIC
                        malbinary
 
 )
 
 # add the binary tree to the search path for include files
 
+if(NOT TARGET malbinary)
 target_include_directories(malsplitbinary PUBLIC
                           "${malbinary_INCLUDE_DIR}"
 
 )
+endif()

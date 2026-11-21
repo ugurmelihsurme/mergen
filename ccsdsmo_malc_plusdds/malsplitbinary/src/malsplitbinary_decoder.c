@@ -23,6 +23,8 @@
  */
 
 #include "malsplitbinary.h"
+#include "malsplitbinary_decoder.h"
+#include "malbinary_decoder.h"
 
 mal_decoder_t *malsplitbinary_decoder_new() {
   mal_decoder_t *self = (mal_decoder_t *) malloc(sizeof(mal_decoder_t));

@@ -5,6 +5,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include(${CMAKE_UTIL_DIR}/SimpleFindPackage.cmake)
 
+if(NOT TARGET mal)
 set(mal_ROOT  "${CMAKE_INSTALL_PREFIX}")
 message(STATUS "[THAT]:[${CMAKE_CURRENT_LIST_FILE}:${CMAKE_CURRENT_LIST_LINE}] [MAL CMakelist.txt]${mal_ROOT}")
 
@@ -35,7 +36,7 @@ simpleFind(mal
     mal_message.h
     mal_entitykey.h
     mal_entitykey_list.h
-    mal_entityrequest.hinclude
+    mal_entityrequest.h
     mal_entityrequest_list.h
     mal_updateheader.h
     mal_updateheader_list.h
@@ -58,6 +59,7 @@ simpleFind(mal
     mal.h
     mal_library.h
 )
+endif()
 
 
 # Set environment variables
@@ -86,7 +88,7 @@ set(HEADERS_PUBLIC
 include(${CMAKE_UTIL_DIR}/LibraryConfig.cmake)
 
 ##
-target_link_libraries(malbinary PRIVATE
+target_link_libraries(malbinary PUBLIC
                        mal
 
 )
@@ -94,7 +96,9 @@ target_link_libraries(malbinary PRIVATE
 # add the binary tree to the search path for include files
 # so that we will find TutorialConfig.h
 
+if(NOT TARGET mal)
 target_include_directories(malbinary PUBLIC
                           "${mal_INCLUDE_DIR}"
 
 )
+endif()

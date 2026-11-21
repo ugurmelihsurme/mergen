@@ -1,0 +1,11 @@
+# Build & deploy artifacts (see DEPLOY.md)
+build/
+build-shared/
+install/
+deploy/
+*.o
+*.obj
+
+# Editor/IDE
+.cmake/
+CMakeUserPresets.json
