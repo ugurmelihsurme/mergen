@@ -19,4 +19,23 @@ if(MO_TRANSPORT_ZMQ)
       malsplitbinary
       testarea
   )
+
+  # B-014 / REQ-FUNC-02: CNES invoke (request/response) demo.
+  add_executable(mo_invoke_demo
+      src/mo_invoke_demo.c
+      src/invoke_app_myprovider.c
+      src/invoke_app_myconsumer.c
+  )
+
+  target_include_directories(mo_invoke_demo PRIVATE
+      ${CMAKE_CURRENT_SOURCE_DIR}/include
+  )
+
+  target_link_libraries(mo_invoke_demo PRIVATE
+      mo_dds
+      malactor
+      malbinary
+      malsplitbinary
+      testarea
+  )
 endif()

@@ -1,0 +1,208 @@
+/*
+ * mo_invoke_demo — B-014 / REQ-FUNC-02: CNES invoke (request/response)
+ * interaction with provider and consumer as separate processes, transport
+ * selected at launch through the mo_backend_ops vtable.
+ *
+ *   MO_ZMQ_BIND_PORT=6800 mo_invoke_demo --role provider --port 6666 \
+ *       --map=malzmtp://localhost:6666/invoke_app/myprovider=6800
+ *   MO_ZMQ_BIND_PORT=6802 mo_invoke_demo --role consumer --port 6666 \
+ *       --map=malzmtp://localhost:6666/invoke_app/myprovider=6800
+ *
+ * The consumer sends one testarea/testinvoke request at startup (CNES app
+ * behaviour) and prints the provider response; Ctrl-C stops either side.
+ *
+ * MIT — mo_dds_app
+ */
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "momaldds/backend_ops.h"
+#include "malbinary_encoder.h"
+#include "malbinary_decoder.h"
+#include "invoke_app.h"
+#include "invoke_app_myprovider.h"
+#include "invoke_app_myconsumer.h"
+
+static mo_backend_t *g_backend;
+mal_actor_t *provider_actor = NULL;
+mal_actor_t *consumer_actor = NULL;
+
+static void on_signal(int sig) {
+  (void)sig;
+  printf("\nmo_invoke_demo: stopping...\n");
+  if (g_backend)
+    mo_backend_stop(g_backend); /* unblocks mo_backend_start (zloop) */
+}
+
+static void usage(const char *argv0) {
+  fprintf(stderr,
+          "usage: %s --role provider|consumer [options]\n"
+          "  --backend zmq        transport (default: first available)\n"
+          "  --host HOST          transport host (default: localhost)\n"
+          "  --port PORT          canonical URI base port (default: 6666)\n"
+          "  --map URI=PORT       route messages for endpoint URI to PORT\n",
+          argv0);
+}
+
+#define MO_MAX_MAP 15
+static const char *g_map_entries[MO_MAX_MAP + 1];
+static unsigned g_map_count;
+
+static int add_map_entry(const char *arg) {
+  const char *eq = strrchr(arg, '=');
+  char *entry;
+  if (!eq || g_map_count >= MO_MAX_MAP)
+    return -1;
+  entry = (char *)malloc((size_t)(eq - arg) + strlen(eq + 1) + 1);
+  memcpy(entry, arg, (size_t)(eq - arg));
+  strcpy(entry + (eq - arg), eq + 1);
+  g_map_entries[g_map_count++] = entry;
+  return 0;
+}
+/* --- app wiring (ported from ccsdsmo_malc_plusdds/test/invoke_app/src/invoke_app.c) --- */
+
+int invoke_app_create_provider(bool verbose, mal_ctx_t *mal_ctx,
+                               mal_uri_t *provider_uri,
+                               mal_encoder_t *encoder, mal_decoder_t *decoder) {
+  (void)verbose;
+  invoke_app_myprovider_t *provider =
+      invoke_app_myprovider_new(encoder, decoder);
+  provider_actor = mal_actor_new(mal_ctx, provider_uri, provider,
+      invoke_app_myprovider_initialize, invoke_app_myprovider_finalize);
+  printf(" * mo_invoke_demo: provider actor: %s\n",
+         mal_actor_get_uri(provider_actor));
+  return provider_actor ? 0 : -1;
+}
+
+int invoke_app_create_consumer(bool verbose, mal_ctx_t *mal_ctx,
+                               mal_uri_t *provider_uri,
+                               mal_encoder_t *encoder, mal_decoder_t *decoder) {
+  (void)verbose;
+  mal_blob_t *authentication_id = mal_blob_new(0);
+  mal_qoslevel_t qoslevel = MAL_QOSLEVEL_ASSURED;
+  mal_uinteger_t priority = 4;
+  mal_identifier_list_t *domain = mal_identifier_list_new(0);
+  mal_identifier_t *network_zone = mal_identifier_new("Network Zone");
+  mal_sessiontype_t session = MAL_SESSIONTYPE_LIVE;
+  mal_identifier_t *session_name = mal_identifier_new("LIVE");
+
+  invoke_app_myconsumer_t *consumer = invoke_app_myconsumer_new(provider_uri,
+      authentication_id, qoslevel, priority, domain, network_zone, session,
+      session_name, encoder, decoder);
+  mal_uri_t *consumer_uri = mal_ctx_create_uri(mal_ctx, "invoke_app/myconsumer");
+  consumer_actor = mal_actor_new(mal_ctx, consumer_uri, consumer,
+      invoke_app_myconsumer_initialize, invoke_app_myconsumer_finalize);
+  printf(" * mo_invoke_demo: consumer actor: %s\n",
+         mal_actor_get_uri(consumer_actor));
+  return consumer_actor ? 0 : -1;
+}
+
+/* === MAIN === */
+
+int main(int argc, char **argv) {
+  const char *role = NULL;
+  const char *backend_name = NULL;
+  const char *host = "localhost";
+  const char *port = "6666";
+  const char *default_backend;
+  mal_ctx_t *mal_ctx;
+  mal_uri_t *provider_uri;
+  mal_encoder_t *encoder;
+  mal_decoder_t *decoder;
+  int i;
+
+  /* CLI demos: line-buffer even when stdout is a pipe, so logs stream. */
+  setvbuf(stdout, NULL, _IOLBF, 0);
+
+  for (i = 1; i < argc; i++) {
+    if (strcmp(argv[i], "--role") == 0 && i + 1 < argc)
+      role = argv[++i];
+    else if (strcmp(argv[i], "--backend") == 0 && i + 1 < argc)
+      backend_name = argv[++i];
+    else if (strcmp(argv[i], "--host") == 0 && i + 1 < argc)
+      host = argv[++i];
+    else if (strcmp(argv[i], "--port") == 0 && i + 1 < argc)
+      port = argv[++i];
+    else if (strncmp(argv[i], "--map", 5) == 0 && argv[i][5] == '=') {
+      if (add_map_entry(argv[i] + 6) != 0) {
+        fprintf(stderr, "mo_invoke_demo: bad --map '%s' (want URI=PORT)\n",
+                argv[i]);
+        return 1;
+      }
+    } else if (strcmp(argv[i], "--map") == 0 && i + 1 < argc) {
+      if (add_map_entry(argv[++i]) != 0) {
+        fprintf(stderr, "mo_invoke_demo: bad --map '%s' (want URI=PORT)\n",
+                argv[i]);
+        return 1;
+      }
+    } else {
+      usage(argv[0]);
+      return 1;
+    }
+  }
+  if (!role || (strcmp(role, "provider") && strcmp(role, "consumer"))) {
+    usage(argv[0]);
+    return 1;
+  }
+
+  mo_backend_registry_init();
+  default_backend = mo_backend_available("zmq") ? "zmq" : NULL;
+  if (!backend_name)
+    backend_name = default_backend;
+  if (!backend_name || !mo_backend_available(backend_name)) {
+    fprintf(stderr, "mo_invoke_demo: backend '%s' not compiled in\n",
+            backend_name ? backend_name : "(none)");
+    return 1;
+  }
+
+  g_backend = mo_backend_create_ex(backend_name, host, port,
+                                   g_map_count ? g_map_entries : NULL);
+  if (!g_backend) {
+    fprintf(stderr, "mo_invoke_demo: cannot create %s backend on %s:%s\n",
+            backend_name, host, port);
+    return 1;
+  }
+
+  mal_ctx = mo_backend_get_mal_ctx(g_backend);
+  provider_uri = mal_ctx_create_uri(mal_ctx, "invoke_app/myprovider");
+  printf("mo_invoke_demo: role=%s backend=%s provider=%s\n", role, backend_name,
+         provider_uri);
+
+  encoder = malbinary_encoder_new(false);
+  decoder = malbinary_decoder_new(false);
+
+  if (strcmp(role, "provider") == 0)
+    invoke_app_create_provider(true, mal_ctx, provider_uri, encoder, decoder);
+  else
+    invoke_app_create_consumer(true, mal_ctx, provider_uri, encoder, decoder);
+
+  signal(SIGINT, on_signal);
+  signal(SIGTERM, on_signal);
+
+  /* Blocks until Ctrl-C (see on_signal). */
+  if (mo_backend_start(g_backend) != 0) {
+    fprintf(stderr, "mo_invoke_demo: backend start failed\n");
+    mo_backend_destroy(g_backend);
+    return 1;
+  }
+
+  printf("mo_invoke_demo: stopped. stats: tx=%llu rx=%llu errors=%llu\n",
+         (unsigned long long)g_backend->stats.tx_messages,
+         (unsigned long long)g_backend->stats.rx_messages,
+         (unsigned long long)g_backend->stats.errors);
+
+  if (consumer_actor) {
+    mal_actor_join(consumer_actor);
+    mal_actor_destroy(mal_ctx, &consumer_actor);
+  }
+  if (provider_actor) {
+    mal_actor_join(provider_actor);
+    mal_actor_destroy(mal_ctx, &provider_actor);
+  }
+
+  mo_backend_destroy(g_backend);
+  g_backend = NULL;
+  return 0;
+}

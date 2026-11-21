@@ -187,6 +187,9 @@ int main(int argc, char **argv) {
     return 1;
   }
 
+  /* CLI demos: line-buffer even when stdout is a pipe, so logs stream. */
+  setvbuf(stdout, NULL, _IOLBF, 0);
+
   mo_backend_registry_init();
   default_backend = mo_backend_available("zmq") ? "zmq" : NULL;
   if (!backend_name)
