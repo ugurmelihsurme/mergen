@@ -1,0 +1,263 @@
+/*
+ * mo_pubsub_demo — B-013 / REQ-FUNC-01: CNES pubsub interaction
+ * (broker + publisher + subscriber, testarea/testmonitor) running on a
+ * transport selected at launch through the mo_backend_ops vtable (B-012).
+ *
+ * Roles run as separate processes against one ZMQ network:
+ *   mo_pubsub_demo --role broker    --backend zmq --host localhost --port 6666
+ *   mo_pubsub_demo --role publisher --backend zmq --host localhost --port 6666
+ *   mo_pubsub_demo --role subscriber --backend zmq --host localhost --port 6666
+ * Ctrl-C stops; backend stats are printed on exit.
+ *
+ * MIT — mo_dds_app
+ */
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "momaldds/backend_ops.h"
+#include "malbinary_encoder.h"
+#include "malbinary_decoder.h"
+#include "pubsub_app.h"
+#include "pubsub_app_broker.h"
+#include "pubsub_app_mypublisher.h"
+#include "pubsub_app_mysubscriber.h"
+
+static mo_backend_t *g_backend;
+
+/* Actor globals referenced by the app (defined here; see pubsub_app.h). */
+mal_actor_t *publisher_actor = NULL;
+mal_actor_t *subscriber_actor = NULL;
+mal_actor_t *broker_actor = NULL;
+
+/* --- app wiring (ported from ccsdsmo_malc_plusdds/test/pubsub_app/src/pubsub_app.c) --- */
+
+static pubsub_app_mypublisher_t *create_publisher_state(mal_uri_t *broker_uri,
+    mal_encoder_t *encoder, mal_decoder_t *decoder) {
+  mal_blob_t *authentication_id = mal_blob_new(0);
+  mal_qoslevel_t qoslevel = MAL_QOSLEVEL_ASSURED;
+  mal_uinteger_t priority = 4;
+  mal_identifier_list_t *domain = mal_identifier_list_new(0);
+  mal_identifier_t *network_zone = mal_identifier_new("Network Zone");
+  mal_sessiontype_t session = MAL_SESSIONTYPE_LIVE;
+  mal_identifier_t *session_name = mal_identifier_new("LIVE");
+  return pubsub_app_mypublisher_new(broker_uri, authentication_id, qoslevel,
+                                    priority, domain, network_zone, session,
+                                    session_name, encoder, decoder);
+}
+
+int pubsub_app_create_publisher(bool verbose, mal_ctx_t *mal_ctx,
+                                mal_uri_t *publisher_uri, mal_uri_t *broker_uri,
+                                mal_encoder_t *encoder, mal_decoder_t *decoder) {
+  (void)verbose;
+  publisher_actor = mal_actor_new(mal_ctx, publisher_uri,
+      create_publisher_state(broker_uri, encoder, decoder),
+      pubsub_app_mypublisher_initialize, pubsub_app_mypublisher_finalize);
+  printf(" * mo_pubsub_demo: publisher actor: %s\n", mal_actor_get_uri(publisher_actor));
+  return publisher_actor ? 0 : -1;
+}
+
+static pubsub_app_mysubscriber_t *create_subscriber_state(mal_uri_t *broker_uri,
+    mal_encoder_t *encoder, mal_decoder_t *decoder) {
+  mal_blob_t *authentication_id = mal_blob_new(0);
+  mal_qoslevel_t qoslevel = MAL_QOSLEVEL_ASSURED;
+  mal_uinteger_t priority = 4;
+  mal_identifier_list_t *domain = mal_identifier_list_new(0);
+  mal_identifier_t *network_zone = mal_identifier_new("Network Zone");
+  mal_sessiontype_t session = MAL_SESSIONTYPE_LIVE;
+  mal_identifier_t *session_name = mal_identifier_new("LIVE");
+  return pubsub_app_mysubscriber_new(broker_uri, authentication_id, qoslevel,
+                                     priority, domain, network_zone, session,
+                                     session_name, encoder, decoder);
+}
+
+int pubsub_app_create_subscriber(bool verbose, mal_ctx_t *mal_ctx,
+                                 mal_uri_t *subscriber_uri, mal_uri_t *broker_uri,
+                                 mal_encoder_t *encoder, mal_decoder_t *decoder) {
+  (void)verbose;
+  subscriber_actor = mal_actor_new(mal_ctx, subscriber_uri,
+      create_subscriber_state(broker_uri, encoder, decoder),
+      pubsub_app_mysubscriber_initialize, pubsub_app_mysubscriber_finalize);
+  printf(" * mo_pubsub_demo: subscriber actor: %s\n", mal_actor_get_uri(subscriber_actor));
+  return subscriber_actor ? 0 : -1;
+}
+
+int pubsub_app_create_broker(bool verbose, mal_ctx_t *mal_ctx,
+                             mal_uri_t *consumer_uri, mal_uri_t *provider_uri,
+                             mal_uri_t *broker_uri,
+                             mal_encoder_t *encoder, mal_decoder_t *decoder) {
+  (void)verbose;
+  (void)consumer_uri;
+  mal_blob_t *authentication_id = mal_blob_new(0);
+  mal_qoslevel_t qoslevel = MAL_QOSLEVEL_ASSURED;
+  mal_uinteger_t priority = 4;
+  mal_identifier_list_t *domain = mal_identifier_list_new(0);
+  mal_identifier_t *network_zone = mal_identifier_new("Network Zone");
+  mal_sessiontype_t session = MAL_SESSIONTYPE_LIVE;
+  mal_identifier_t *session_name = mal_identifier_new("LIVE");
+
+  pubsub_app_broker_t *broker = pubsub_app_broker_new(provider_uri,
+      authentication_id, qoslevel, priority, domain, network_zone, session,
+      session_name, encoder, decoder);
+  if (!broker)
+    return -1;
+  broker_actor = mal_actor_new(mal_ctx, broker_uri, broker,
+      pubsub_app_broker_initialize, pubsub_app_broker_finalize);
+  printf(" * mo_pubsub_demo: broker actor: %s\n", mal_actor_get_uri(broker_actor));
+  return broker_actor ? 0 : -1;
+}
+
+static void on_signal(int sig) {
+  (void)sig;
+  printf("\nmo_pubsub_demo: stopping...\n");
+  if (g_backend)
+    mo_backend_stop(g_backend); /* unblocks mo_backend_start (zloop) */
+}
+
+static void usage(const char *argv0) {
+  fprintf(stderr,
+          "usage: %s --role broker|publisher|subscriber [options]\n"
+          "  --backend zmq        transport (default: first available)\n"
+          "  --host HOST          transport host (default: localhost)\n"
+          "  --port PORT          transport base port (default: 6666)\n"
+          "  --map URI=PORT       route messages for endpoint URI to PORT\n"
+          "                       (repeatable; enables multi-process runs:\n"
+          "                       every process must know every peer's port)\n",
+          argv0);
+}
+
+#define MO_MAX_MAP 15
+static const char *g_map_entries[MO_MAX_MAP + 1]; /* "<uri><port>" strings */
+static unsigned g_map_count;
+
+static int add_map_entry(const char *arg) {
+  char *eq = strrchr(arg, '=');
+  char *entry;
+  if (!eq || g_map_count >= MO_MAX_MAP)
+    return -1;
+  entry = (char *)malloc((size_t)(eq - arg) + strlen(eq + 1) + 1);
+  memcpy(entry, arg, (size_t)(eq - arg));
+  strcpy(entry + (eq - arg), eq + 1);
+  g_map_entries[g_map_count++] = entry;
+  return 0;
+}
+
+int main(int argc, char **argv) {
+  const char *role = NULL;
+  const char *backend_name = NULL;
+  const char *host = "localhost";
+  const char *port = "6666";
+  const char *default_backend;
+  mal_ctx_t *mal_ctx;
+  mal_uri_t *provider_uri, *consumer_uri, *broker_uri;
+  mal_encoder_t *encoder;
+  mal_decoder_t *decoder;
+  int i;
+
+  for (i = 1; i < argc; i++) {
+    if (strcmp(argv[i], "--role") == 0 && i + 1 < argc)
+      role = argv[++i];
+    else if (strcmp(argv[i], "--backend") == 0 && i + 1 < argc)
+      backend_name = argv[++i];
+    else if (strcmp(argv[i], "--host") == 0 && i + 1 < argc)
+      host = argv[++i];
+    else if (strcmp(argv[i], "--port") == 0 && i + 1 < argc)
+      port = argv[++i];
+    else if (strncmp(argv[i], "--map", 5) == 0 && argv[i][5] == '=') {
+      if (add_map_entry(argv[i] + 6) != 0) {
+        fprintf(stderr, "mo_pubsub_demo: bad --map '%s' (want URI=PORT)\n",
+                argv[i]);
+        return 1;
+      }
+    } else if (strcmp(argv[i], "--map") == 0 && i + 1 < argc) {
+      if (add_map_entry(argv[++i]) != 0) {
+        fprintf(stderr, "mo_pubsub_demo: bad --map '%s' (want URI=PORT)\n",
+                argv[i]);
+        return 1;
+      }
+    } else {
+      usage(argv[0]);
+      return 1;
+    }
+  }
+  if (!role || (strcmp(role, "broker") && strcmp(role, "publisher") &&
+                strcmp(role, "subscriber"))) {
+    usage(argv[0]);
+    return 1;
+  }
+
+  mo_backend_registry_init();
+  default_backend = mo_backend_available("zmq") ? "zmq" : NULL;
+  if (!backend_name)
+    backend_name = default_backend;
+  if (!backend_name || !mo_backend_available(backend_name)) {
+    fprintf(stderr,
+            "mo_pubsub_demo: backend '%s' not compiled in "
+            "(available: %s)\n",
+            backend_name ? backend_name : "(none)",
+            mo_backend_available("zmq") ? "zmq" : "none");
+    return 1;
+  }
+
+  g_backend = mo_backend_create_ex(backend_name, host, port,
+                                   g_map_count ? g_map_entries : NULL);
+  if (!g_backend) {
+    fprintf(stderr, "mo_pubsub_demo: cannot create %s backend on %s:%s\n",
+            backend_name, host, port);
+    return 1;
+  }
+
+  mal_ctx = mo_backend_get_mal_ctx(g_backend);
+  provider_uri = mal_ctx_create_uri(mal_ctx, "pubsub_app/myprovider");
+  consumer_uri = mal_ctx_create_uri(mal_ctx, "pubsub_app/myconsumer");
+  broker_uri = mal_ctx_create_uri(mal_ctx, "pubsub_app/broker");
+  printf("mo_pubsub_demo: role=%s backend=%s provider=%s broker=%s\n", role,
+         backend_name, provider_uri, broker_uri);
+
+  encoder = malbinary_encoder_new(false);
+  decoder = malbinary_decoder_new(false);
+
+  if (strcmp(role, "broker") == 0)
+    pubsub_app_create_broker(true, mal_ctx, consumer_uri, provider_uri,
+                             broker_uri, encoder, decoder);
+  else if (strcmp(role, "publisher") == 0)
+    pubsub_app_create_publisher(true, mal_ctx, provider_uri, broker_uri,
+                                encoder, decoder);
+  else
+    pubsub_app_create_subscriber(true, mal_ctx, consumer_uri, broker_uri,
+                                 encoder, decoder);
+
+  signal(SIGINT, on_signal);
+  signal(SIGTERM, on_signal);
+
+  /* Blocks until Ctrl-C (see on_signal). */
+  if (mo_backend_start(g_backend) != 0) {
+    fprintf(stderr, "mo_pubsub_demo: backend start failed\n");
+    mo_backend_destroy(g_backend);
+    return 1;
+  }
+
+  printf("mo_pubsub_demo: stopped. stats: tx=%llu rx=%llu errors=%llu\n",
+         (unsigned long long)g_backend->stats.tx_messages,
+         (unsigned long long)g_backend->stats.rx_messages,
+         (unsigned long long)g_backend->stats.errors);
+
+  /* Actors live on the mal_ctx owned by the backend: reap them first. */
+  if (publisher_actor) {
+    mal_actor_join(publisher_actor);
+    mal_actor_destroy(mal_ctx, &publisher_actor);
+  }
+  if (subscriber_actor) {
+    mal_actor_join(subscriber_actor);
+    mal_actor_destroy(mal_ctx, &subscriber_actor);
+  }
+  if (broker_actor) {
+    mal_actor_join(broker_actor);
+    mal_actor_destroy(mal_ctx, &broker_actor);
+  }
+
+  mo_backend_destroy(g_backend);
+  g_backend = NULL;
+  return 0;
+}
