@@ -31,25 +31,72 @@ typedef struct {
 
 static zmq_impl_t *g_zmq_map_impl = NULL; /* single backend per process */
 
-static int zmq_mapped_port(mo_service_map_t map, const char *uri, int fallback) {
-  int i;
-  if (map) {
-    for (i = 0; map[i]; i++) {
-      const char *entry = map[i];
-      size_t elen = strlen(entry);
-      size_t digits = 0;
-      int p;
-      while (digits < elen && isdigit((unsigned char)entry[elen - 1 - digits]))
-        digits++;
-      if (digits == 0 || digits == elen)
-        continue;
-      if (elen - digits == strlen(uri) && strncmp(entry, uri, elen - digits) == 0) {
-        p = atoi(entry + (elen - digits));
-        if (p > 0)
-          return p;
-      }
+/* Path part of a MAL URI: "malzmtp://host:port/app/service" -> "app/service"
+ * (trailing '/' ignored). Map lookups compare paths so an entry keeps working
+ * when the canonical port in the URI differs from the socket port.
+ * `n` bounds the input: map entries carry the port right after the URI. */
+static const char *zmq_uri_path_n(const char *uri, size_t n, size_t *len) {
+  const char *end = uri + n;
+  const char *scheme = NULL;
+  const char *p;
+  const char *path = uri;
+
+  for (p = uri; p + 2 < end; p++)
+    if (p[0] == ':' && p[1] == '/' && p[2] == '/') {
+      scheme = p;
+      break;
     }
+  if (scheme) {
+    path = scheme + 3;
+    for (p = path; p < end; p++)
+      if (*p == '/') {
+        path = p + 1;
+        break;
+      }
+    if (p == end)
+      path = scheme + 3; /* no path part at all */
   }
+  n = (size_t)(end - path);
+  while (n > 0 && path[n - 1] == '/')
+    n--;
+  *len = n;
+  return path;
+}
+
+static int zmq_path_equal(const char *a, size_t alen, const char *b, size_t blen) {
+  return alen == blen && alen > 0 && strncmp(a, b, alen) == 0;
+}
+
+static int zmq_mapped_port(mo_service_map_t map, const char *uri, int fallback) {
+  size_t uri_len;
+  const char *uri_path;
+  int i;
+
+  if (!map || !uri)
+    return fallback;
+  uri_path = zmq_uri_path_n(uri, strlen(uri), &uri_len);
+  for (i = 0; map[i]; i++) {
+    const char *entry = map[i];
+    size_t elen = strlen(entry);
+    size_t digits = 0;
+    size_t entry_uri_len;
+    const char *entry_path;
+    int p;
+
+    while (digits < elen && isdigit((unsigned char)entry[elen - 1 - digits]))
+      digits++;
+    if (digits == 0 || digits == elen)
+      continue;
+    entry_path = zmq_uri_path_n(entry, elen - digits, &entry_uri_len);
+    if (!zmq_path_equal(entry_path, entry_uri_len, uri_path, uri_len))
+      continue;
+    p = atoi(entry + (elen - digits));
+    if (p > 0)
+      return p;
+  }
+  if (getenv("MO_DDS_ZMQ_MAP_DEBUG"))
+    fprintf(stderr, "mo_backend_zmq: no map entry for '%s' (path matched, %s)\n",
+            uri, "falling back to the URI port");
   return fallback;
 }
 
