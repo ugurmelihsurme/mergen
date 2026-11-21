@@ -5,7 +5,8 @@
 | Kaynak | Sürüm | Lisans | Amaç | Durum / Not |
 |---|---|---|---|---|
 | CNES libccsdsmo (mal, malattributes, malutil(clog), malbinary, malsplitbinary, malzmq, maltcp, malactor) | 2016 kopya | MIT | CCSDS MO çekirdeği | ✅ repoda (`ccsdsmo_malc_plusdds/`); `maltcp` Windows'ta kapalı (pthread) |
-| ZeroMQ (libzmq) | 4.3.5 | MPL-2.0 | `malzmq` transport | ⏳ B-010 — `third_party/libzmq/`; `-DENABLE_LIBSODIUM=OFF -DWITH_TLS=OFF` (CURVE yok; kapalı ağda kabul) |
+| ZeroMQ (libzmq) | 4.3.5 | MPL-2.0 | `malzmq` transport | ✅ B-010 `third_party/libzmq/` (sha256 doğrulandı); statik, WS/DRAFTS kapalı; CURVE/libsodium yok (varsayılan OFF) |
+| czmq | **3.0.2** | MPL-2.0 | CNES transportlarının ortak C binding'i | ✅ B-010 `third_party/czmq/` — **3.x şart** (zctx/zsocket; 4.x sildi), 3.0.8 asset'leri GitHub'da yok → v3.0.2 tag archive; bkz. `third_party/czmq/UPSTREAM.md` |
 | Eclipse Cyclone DDS | seçilecek | EPL-2.0 | Cyclone backend | ⏳ B-020 |
 | eProsima Fast DDS + fastcdr + foonathan_memory | seçilecek | Apache-2.0 | FastDDS backend | ⏳ B-030 (en ağır; opsiyon kapalıysa derlenmez) |
 | cpp-httplib | seçilecek | MIT | REST facade (Faz 3) | ⏳ B-052 (tek header, `third_party/`) |
@@ -16,3 +17,8 @@
 2. System package **linklenmez** (Fedora'daki libzmq.so.5 vb. kullanılmaz) — her zaman `third_party` kaynağından build edilen hedefe bağlanır.
 3. Derleme bayrakları bu tabloda tutulur; bayrak değişimi VENDOR.md revizyonu gerektirir.
 4. `maltcp`/`malactor` derlemeye dahil edilmez (varsayılan opsiyon kapalı) — pthread/actor bağımlılığını yaymamak için.
+5. Vendor CMake'ine dokunmak yerine **entegrasyon noktalarında** shim kullanılır (hiçbir vendor dosyası editlenmedi):
+   - `cmake/mod-shim/ClangFormat.cmake`: libzmq+czmq `clang-format` hedef çakışması (no-op gölge modül)
+   - `ZEROMQ_INCLUDE_DIRS`/`ZEROMQ_LIBRARIES` cache short-circuit: czmq'nin pkg-config tabanlı FindZeroMQ'su yerine in-tree hedef
+   - `cmake/CTestCustom.cmake`: vendor testlerinin (czmq_selftest) ctest'ten yok sayılması
+   - `CMAKE_POLICY_VERSION_MINIMUM 3.5`: CMake 4.x ↔ 2015-era vendor CMake uyumu
