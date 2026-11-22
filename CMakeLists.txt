@@ -112,6 +112,9 @@ endif()
 # mo_dds core: backend vtable + registry (B-012). Must come after transports.
 add_subdirectory(maldds)
 
+# Operator tools (B-041+): transport-independent, built always.
+add_subdirectory(tools)
+
 if(MO_BUILD_TESTS)
   # B-013 pubsub demo (needs a transport; see demo/CMakeLists.txt)
   add_subdirectory(demo)

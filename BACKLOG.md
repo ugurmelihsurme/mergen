@@ -2,7 +2,7 @@
 
 > Plan: [PLAN.md](PLAN.md) · Gereksinimler: [REQUIREMENTS.md](REQUIREMENTS.md) · Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
 
-## İlerleme: 11/24 → **46%** (Faz0 5/6 ▓▓▓▓▓▓▓▓▓░ · Faz1 5/5 ▓▓▓▓▓▓▓▓▓▓ · Gözlem 1/1 ▓▓▓▓▓▓▓▓▓▓ · Faz2 0% · Faz3 0%) · 1 BLOCKED (B-004)
+## İlerleme: 12/24 → **50%** (Faz0 5/6 ▓▓▓▓▓▓▓▓▓░ · Faz1 5/5 ▓▓▓▓▓▓▓▓▓▓ · Gözlem 1/1 ▓▓▓▓▓▓▓▓▓▓ · Faz2 1/7 ░ · Faz3 0%) · 1 BLOCKED (B-004)
 
 Skor = tamamlanan madde / toplam madde. Her `[x]` kanıt linki taşır. Son güncelleme: 2026-11-22.
 
@@ -32,8 +32,8 @@ Skor = tamamlanan madde / toplam madde. Her `[x]` kanıt linki taşır. Son gün
 - <a id="b-030"></a>- [ ] **B-030** fastdds+fastcdr+foonathan_memory vendor + derleme → REQ-VEND-01
 - <a id="b-031"></a>- [ ] **B-031** FastDDS backend (C wrapper); pubsub/invoke geçer → REQ-FUNC-04
 
-## Faz 2c — Policy + Raporlama  [0/3]
-- <a id="b-041"></a>- [ ] **B-041** Policy engine (eşik+tip kuralı+override+fallback), `mo_dds_router.json` → REQ-FUNC-05
+## Faz 2c — Policy + Raporlama  [1/3]
+- <a id="b-041"></a>- [x] **B-041** Policy engine (eşik+tip kuralı+override+fallback), `mo_dds_router.json` → REQ-FUNC-05 · *kanıt: `include/momaldds/mo_policy.h` + `maldds/mo_policy.c` (saf, allocation'sız) + `maldds/mo_policy_config.c` (cJSON adapter) + `config/mo_dds_router.json` + `tools/mo_router_probe`. `ctest` → 38 test case / 317 assertion PASS; politika testleri (13 case / 106 assertion) sıra, eşik sınırı (8192 dahil), joker kural, QoS-3 reddi, sağlık/fallback ve "hiçbiri yoksa uydurma" davranışını kilitler. Probe ile gerçek dosya üzerinden 6 senaryo doğrulandı (small→cyclone, 49152→fastdds, kural→fastdds+reason, qos3→fastdds, unhealthy cyclone→fallback fell_back=1, override→zmq) + reddi yolu rc=3. Doküman: [docs/MO_ROUTER.md](docs/MO_ROUTER.md), SIEM kaydı `mo.routing.decide`. 2026-11-22*
 - <a id="b-042"></a>- [ ] **B-042** JSONL karar logu + backend stats JSON şeması → REQ-REP-01 · *kapsam notu: `mo_log` şeması ve sink'leri hazır (B-070) — buraya sadece `mo.routing.*` event'leri ve **gerçek sayaç kaynağı** eklenecek. Mevcut `tx/rx/errors` vtable sarmalayıcısının görüşü ve ZMQ'da hep 0 (mesajlar `mal_ctx` üzerinden akıyor); alarm kurmak için uygun değil, bkz. [docs/MO_LOG.md](docs/MO_LOG.md) §7.*
 - <a id="b-043"></a>- [ ] **B-043** Boyut bazlı benchmark; eşik kalibrasyon raporu → REQ-FUNC-06
 

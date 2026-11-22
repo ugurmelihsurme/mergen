@@ -73,6 +73,8 @@ Her kayıtta şu alanlar vardır (üç formatta da aynı anlamlarla):
 | `mo.transport.backend.start_failed` | ERR | `maldds/backend_zmq.c` | `backend`, `rc` |
 | `mo.transport.backend.stop` | NOTICE | `maldds/backend_zmq.c` | `backend` |
 | `mo.transport.route.unmapped` | WARNING | `maldds/backend_zmq.c` | `uri`, `port`, `reason` — **çok süreçli çalışmada `--map` eksikse trafiğin sessizce kendi portuna dönmesinin tek göstergesi** |
+| `mo.routing.decide` | INFO (redd: WARNING) | `tools/mo_router_probe.c` (B-041; router entegrasyonu B-042) | `backend`, `decision` (`override/type_rule/size_threshold/qos/fallback/unavailable`), `reason`, `size_bytes`, `area`, `service`, `operation`, `qos`, `override`, `fell_back` — **yönlendirme kararlarının sorgulanabilir kalıtı** |
+| `mo.routing.probe` | DEBUG | `tools/mo_router_probe.c` | config özeti (backend/kural/eşik sayısı) |
 | `mo.log.unnamed` | — | formatter | `event` geçilmemişse placeholder |
 
 Faz 2c policy/router (`mo.routing.*`) ve Faz 3 REST (`mo.api.*`) event'leri eklendiğinde bu tablo büyür.

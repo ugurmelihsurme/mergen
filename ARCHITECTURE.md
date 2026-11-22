@@ -49,14 +49,15 @@ MO_ZMQ_BIND_PORT=6704 mo_pubsub_demo --role publisher  --port 6666 $M
 ```
 Çıkışta (Ctrl-C) backend tx/rx/error sayaçları basılır → B-042 JSONL raporlamasının örneğidir.
 
-## Policy Engine (Faz 2c)
+## Policy Engine (Faz 2c — **B-041 tamamlandı**)
 Karar sinyalleri (öncelik sırası): **explicit override → tip kuralı (area/service/operation) → boyut eşiği (default 8192 B) → QoS kısıtı → sağlık/fallback**.
+Implementasyon: `include/momaldds/mo_policy.h` + `maldds/mo_policy.c` (saf mantık, testli) + `maldds/mo_policy_config.c` (cJSON adapter) + `tools/mo_router_probe` (inceleme aracı). Ayrıntı ve gerçek çıktılar: **[docs/MO_ROUTER.md](docs/MO_ROUTER.md)**.
 Config `config/mo_dds_router.json`:
 ```json
 {
-  "backends": { "cyclone": {"enabled": true, "domain": 0},
-                "fastdds": {"enabled": true, "domain": 0},
-                "zmq":     {"enabled": true} },
+  "backends": { "cyclone": {"enabled": true, "domain": 0, "supports_qos3": false},
+                "fastdds": {"enabled": true, "domain": 0, "supports_qos3": true},
+                "zmq":     {"enabled": true, "supports_qos3": true} },
   "default_policy": { "size_threshold_bytes": 8192,
                       "prefer_small": "cyclone", "prefer_large": "fastdds" },
   "type_rules": [ { "match": {"area":1,"service":2,"operation":5},
@@ -65,7 +66,8 @@ Config `config/mo_dds_router.json`:
   "reporting": { "log_file": "mo_routing.jsonl", "stats_window_sec": 5 }
 }
 ```
-**Bilinen sınır:** Cyclone ve FastDDS discovery düzlemleri ayrıdır; otomatik seçim uygulama içi yönlendirmedir — karşı uçlar ya her iki transportu da dinler ya da köprü düğümü kurulur. Bu, fallback tasarımının 1. maddesi olarak dokümante.
+Sıkılık kuralları: bilinmeyen anahtar yok sayılır; tipi yanlış bilinen anahtar **reddedilir** (mesaj anahtarı söyler); `backends` bölümü varsayılan tabloyu **değiştirir**; kural yalnız tanımlı backend'e işaret edebilir; tablolar kırpılmaz. `override_backend="auto"` = tercih yok (HTTP/JSON çağrıları için).
+**Bilinen sınır:** Cyclone ve FastDDS discovery düzlemleri ayrıdır; otomatik seçim uygulama içi yönlendirmedir — karşı uçlar ya her iki transportu da dinler ya da köprü düğümü kurulur. Bu, fallback tasarımının 1. maddesi olarak dokümante. Ayrıca karar ≠ kayıt: config'te "enabled" olan bir backend'in binary'de kayıtlı olması ayrıca doğrulanmalı (router entegrasyonu, B-042).
 
 ## Raporlama şeması (REQ-REP-01)
 Karar kaydı (JSONL, mesaj başına 1 satır):

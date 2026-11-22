@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## 2026-11-22 — B-041: yönlendirme policy engine + `mo_dds_router.json` + probe aracı
+- **Karar motoru (REQ-FUNC-05):** `mo_policy_decide()` — saf, allocation'sız C; sinyal sırası
+  **override → tip kuralı → boyut eşiği (8192, dahil) → QoS-3 kabiliyeti → sağlık/fallback**.
+  Kullanılabilirlik tek yüklede: `enabled=0` hiçbir adımda seçilmez; sağlık yalnız fallback açıkken
+  yönlendirmeyi değiştirir; raporsuz backend sağlıklı sayılır. Hiçbir backend yoksa **uydurma yok**:
+  `unavailable` + `-1`. QoS-3'ü taşıyacak backend yoksa mesaj **reddedilir** (sessiz düşürme yok).
+- **Config:** `config/mo_dds_router.json` + `mo_policy_config_load_json/file()` (cJSON 1.7.18 vendor).
+  Sıkılık asimetrik: bilinmeyen anahtar yok sayılır (ileri uyumluluk), **tipi yanlış bilinen anahtar
+  reddedilir ve anahtarı söyler**; `backends` bölümü varsayılan tabloyu değiştirir; kural tanımsız
+  backend'e işaret edemez (yazım hatası = yükleme hatası, "rastgele yönlendirme" değil); tablolar
+  kırpılmaz (8 backend / 16 kural üstü redd); başarısız yükleme varsayılanlara döner.
+- **Araç:** `tools/mo_router_probe` — gerçek dosyadan karar sorar, `mo.routing.decide` SIEM kaydını
+  üretir; çıkış kodları `0/2/3` (yönlendirildi/config hatası/reddedildi). Transport'tan bağımsız —
+  her transport kapalıyken bile inşaa edilir.
+- **Testler:** 13 yeni case / 106 assertion (toplam 38 case / 317). Kırmızı→yeşil TDD ile yazıldı;
+  ilk kırmızı koşu gerçek bir tasarım hatası yakaladı: loader `backends` bölümünü varsayılan
+  tabloya **ekliyordu** — dosya "neyin var olduğu"nun tek yetkilisi olmalı; iki testin düşmesi
+  aynı kökten geliyordu (yalnız cyclone yazan dosya fastdds/zmq'yi sessizce açık bırakırdı).
+- Dokümanlar: **docs/MO_ROUTER.md** (yeni: sinyaller, config şeması, sıkılık kuralları, gerçek
+  çıktılar, dürüst sınırlar), ARCHITECTURE §Policy güncellendi, MO_LOG event kataloğuna
+  `mo.routing.decide`/`mo.routing.probe` eklendi, VENDOR.md'ye cJSON satırı.
+- İlerleme **50%** (12/24). Sıradaki: B-042 (karar kaydını gerçek gönderim yoluna bağlamak) veya B-020 (Cyclone vendor).
+
+
 ## 2026-11-22 — B-070: yapısal loglama + SIEM hattı; C++17 tabanı; B-014 kapatıldı
 - **Loglama (B-070 / REQ-LOG-01):** üç katman — `include/momaldds/mo_log.h` (saf C API),
   `maldds/mo_log_fields.{h,c}` (**wire format**: ISO8601 UTC, syslog seviye adı, JSON kaçışı,
