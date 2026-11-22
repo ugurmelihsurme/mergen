@@ -12,6 +12,7 @@
 | cpp-httplib | seçilecek | MIT | REST facade (Faz 3) | ⏳ B-052 (tek header, `third_party/`) |
 | spdlog | **1.14.1** | MIT | Yapısal loglama adapter'ı (B-070): seviye/sink/rotasyon/dağıtım | ✅ `third_party/spdlog/` — **header-only**, sadece `include/` + LICENSE + UPSTREAM.md; `SPDLOG_HEADER_ONLY`, harici fmt yok, install adımı yok |
 | Catch2 | **2.13.10** | BSL-1.0 | Unit test framework'ü (B-070 ve sonrası) | ✅ `third_party/catch2/` — **single-header** (`single_include/catch2/catch.hpp`); v3'e geçiş tabanı C++14 yapar, o yüzden v2 |
+| cJSON | **1.7.18** | MIT | `config/mo_dds_router.json` çözümlemesi (B-041) | ✅ `third_party/cjson/` — ANSI C, bağımlılıksız `cJSON.c`+`cJSON.h`; `mo_dds` içine **doğrudan derlenir** (yamalanmaz, kendi flag'lerini zorlamaz); sha256'lar `third_party/cjson/UPSTREAM.md`'de |
 | `third_party/compat/` | yerli | MIT | MSVC shim: `sys/time.h`, `unistd` ayrıştırmaları | ⏳ B-004 |
 
 ## Kurallar
