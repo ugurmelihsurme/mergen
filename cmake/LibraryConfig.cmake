@@ -9,7 +9,11 @@ add_library(${LIBRARY_NAME}
 #   - Foo::foo alias of foo
 add_library(${PROJECT_NAME}::${LIBRARY_NAME} ALIAS ${LIBRARY_NAME})
 message(STATUS "[THAT]:[${CMAKE_CURRENT_LIST_FILE}:${CMAKE_CURRENT_LIST_LINE}] ${PROJECT_NAME}::${LIBRARY_NAME}")
-# C++11
+# C++11 — this is the VENDOR floor (the CCSDS MAL libraries), not our own
+# standard: MO_CXX_STANDARD in the root CMakeLists.txt sets what mo_dds, the
+# tests and the demos are compiled as (14 or 17 by default). Keeping the vendor
+# requirement at the minimum is what lets `-DMO_CXX_STANDARD=14` work; raising
+# it here would silently force 17 on every consumer.
 target_compile_features(${LIBRARY_NAME} PUBLIC cxx_std_11)
 
 # Add definitions for targets

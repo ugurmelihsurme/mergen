@@ -1,7 +1,32 @@
 # Set minimum version of CMake.
 cmake_minimum_required(VERSION 3.17)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
-set(CMAKE_CXX_STANDARD 11)
+
+# ---------------------------------------------------------------------------
+# C++ standard for OUR sources (maldds, tests, demo, Phase-3 API server).
+#
+# C++17 is the default: it is the oldest standard that provides the things the
+# remaining phases actually need — std::optional (policy decisions),
+# std::string_view (URI/header parsing without copies), if-init, inline
+# variables and std::filesystem (log rotation paths) — and every supported
+# toolchain ships it (GCC 8+, MinGW-w64 8+, Clang 7+, MSVC 2019 16.10+).
+#
+# MO_CXX_STANDARD=14 lowers the floor for an older closed-network MSVC: nothing
+# in the tree needs more than C++14, so both values build. 11 is rejected — the
+# logging adapter and the Phase-3 REST server assume at least 14.
+#
+# Scope: the vendored CCSDS MAL tree keeps its own `set(CMAKE_CXX_STANDARD 11)`
+# in each subdirectory, so vendor sources are compiled exactly as upstream
+# ships them (VENDOR.md). cmake/LibraryConfig.cmake keeps requiring only
+# cxx_std_11 for the same reason: it is the vendor floor, not our floor.
+# ---------------------------------------------------------------------------
+set(MO_CXX_STANDARD 17 CACHE STRING "C++ standard for mo_dds sources (14 or 17)")
+set_property(CACHE MO_CXX_STANDARD PROPERTY STRINGS 14 17)
+if(NOT MO_CXX_STANDARD MATCHES "^(14|17)$")
+  message(FATAL_ERROR
+    "MO_CXX_STANDARD='${MO_CXX_STANDARD}' is not supported; use 14 or 17.")
+endif()
+set(CMAKE_CXX_STANDARD ${MO_CXX_STANDARD})
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_MESSAGE_LOG_LEVEL DEBUG)
 # Set project name and version
