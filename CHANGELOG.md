@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## 2026-11-22 — Sormadan ilerleme mekanizması (AGENTS.md + resume/advance_next/verify) ve ölçülen bir test hatası
+- **Mekanizma:** `AGENTS.md` (onay beklemeden çalışma protokolü, sınırlarıyla) + üç script:
+  `scripts/resume.sh` (tek giriş noktası: git durumu, **SIRADAKİ İŞ** + kabul kriteri + bağımlılık,
+  build ağaçlarının tazeliği, sonraki komut), `scripts/verify.sh` (kanıt kapısı; `--quick` mevcut
+  ağaçlarda guard+ctest, tam modda temiz `plain/zmq/cyclone` matrisi + canlı SIEM kontrolü),
+  `scripts/advance_next.sh` (işaretçiyi BACKLOG+PLAN'da **birlikte** taşır; tamamlanmış/olmayan
+  maddeye taşımayı reddeder, guard kırmızıysa rollback). `check_tracking.sh` üçünü de denetler:
+  BACKLOG↔PLAN işaretçi uyumu ve mekanizma dosyalarının varlığı artık test konusu.
+- **Ölçülen hata (guard'ın ilk işi):** `build-shared`'ı yeniden configure edince `mo_unit_tests`
+  kırmızı oldu — `mo_log_severity_name(x) == "DEBUG"` **adres** kıyaslıyordu; statik build'de iki
+  literal aynı adrese birleştiği için 6 kontrol yanlışlıkla geçiyordu, shared build'de düşüyordu.
+  Test `std::string(...)` ile içerik kıyaslayacak şekilde düzeltildi. Kodu değiştirmeden geçen/çöken
+  bir test, hatayı gizleyen bir testtir.
+- **Yeni guard:** `scripts/check_test_hygiene.sh` (ctest `test_hygiene`) — `const char *` dönen
+  API'leri **başlıklardan** okur (yeni API otomatik kapsanır), testlerde literal'e `==`/`!=` ile
+  kıyaslanan çağrıları kırmızı yapar. Mutasyonla doğrulandı (hatalı satır geri kondu → rc=1).
+- **Kayıt dürüstlüğü:** B-003'ün "statik+shared testler PASS" kanıtı o gün yalnız `malbinary_roundtrip`
+  içindi (tests/ o ağaçlara kayıtlı değildi) — not eklendi, iki ağaç yeniden configure edilip
+  **5/5 ctest PASS** olarak yeniden kanıtlandı. Dört build ağacı da tazelendi (bayat ağaç artık
+  `resume.sh`/`verify.sh` çıktısında **BAYAT** olarak görünür, "OK" diye sayılmaz).
+- **Doğrulama:** `verify.sh --quick` → 4 ağaç × 5 test PASS, yeşil; `advance_next.sh` dört yol
+  (tamamlanmış/olmayan/biçim hatası/no-op) beklendiği gibi rc=1/1/2/0.
+
+
 ## 2026-11-22 — B-020: Eclipse Cyclone DDS 0.10.5 vendor + in-tree derleme (Faz 2a'ya giriş)
 - **Vendor:** cyclonedds `0.10.5` tag archive (release asset yok) → `third_party/cyclonedds/`,
   15 MB / 1033 dosya, sha256 `ec3ec898…821848`, `UPSTREAM.md` (orijin, budama listesi,
