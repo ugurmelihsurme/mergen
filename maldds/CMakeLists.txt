@@ -3,6 +3,9 @@
 add_library(mo_dds STATIC
     backend_registry.c
     mo_service_map.c
+    mo_policy.c
+    mo_policy_config.c
+    ${CMAKE_SOURCE_DIR}/third_party/cjson/cJSON.c
     mo_log_fields.c
     mo_log_spdlog.cpp
 )
@@ -15,6 +18,7 @@ target_include_directories(mo_dds PUBLIC
 # install step; the record schema stays in mo_log_fields.c (pure C, tested).
 target_include_directories(mo_dds PRIVATE
     ${CMAKE_SOURCE_DIR}/third_party/spdlog/include
+    ${CMAKE_SOURCE_DIR}/third_party/cjson
 )
 target_compile_definitions(mo_dds PRIVATE SPDLOG_HEADER_ONLY)
 

@@ -10,7 +10,12 @@ add_executable(mo_unit_tests
     test_map_args.cpp
     test_log_fields.cpp
     test_log_syslog.cpp
+    test_policy.cpp
+    test_policy_config.cpp
     ${CMAKE_SOURCE_DIR}/maldds/mo_service_map.c
+    ${CMAKE_SOURCE_DIR}/maldds/mo_policy.c
+    ${CMAKE_SOURCE_DIR}/maldds/mo_policy_config.c
+    ${CMAKE_SOURCE_DIR}/third_party/cjson/cJSON.c
     ${CMAKE_SOURCE_DIR}/maldds/mo_log_fields.c
     ${CMAKE_SOURCE_DIR}/demo/src/map_args.c
 )
@@ -20,6 +25,7 @@ target_include_directories(mo_unit_tests PRIVATE
     ${CMAKE_SOURCE_DIR}/include
     ${CMAKE_SOURCE_DIR}/demo/include
     ${CMAKE_SOURCE_DIR}/maldds
+    ${CMAKE_SOURCE_DIR}/third_party/cjson
 )
 
 add_test(NAME mo_unit_tests COMMAND mo_unit_tests)

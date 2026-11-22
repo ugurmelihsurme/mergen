@@ -1,0 +1,29 @@
+{
+  "_comment": "mo_dds router policy (B-041). Unknown keys are ignored; a known key with the wrong type refuses to load. Schema: ARCHITECTURE.md 'Policy Engine'.",
+  "backends": {
+    "cyclone": { "enabled": true, "domain": 0, "supports_qos3": false },
+    "fastdds": { "enabled": true, "domain": 0, "supports_qos3": true },
+    "zmq":     { "enabled": true, "supports_qos3": true }
+  },
+  "default_policy": {
+    "size_threshold_bytes": 8192,
+    "prefer_small": "cyclone",
+    "prefer_large": "fastdds"
+  },
+  "type_rules": [
+    {
+      "match": { "area": 1, "service": 2, "operation": 5 },
+      "backend": "fastdds",
+      "reason": "pdu-bind-large-blob"
+    }
+  ],
+  "fallback": {
+    "enabled": true,
+    "error_rate_threshold": 0.1,
+    "window_sec": 10
+  },
+  "reporting": {
+    "log_file": "mo_routing.jsonl",
+    "stats_window_sec": 5
+  }
+}
