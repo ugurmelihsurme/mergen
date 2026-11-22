@@ -11,7 +11,7 @@ Durum kodları: ⏳ TODO · 🔨 IN_PROGRESS · ✅ DONE (kanıtıyla)
 | REQ-BUILD-02 | MAL Binary encode/decode roundtrip testi çalışır, exit 0 | 0 | [B-002](BACKLOG.md#b-002) | ✅ |
 | REQ-BUILD-03 | Statik (varsayılan) ve shared link; Release+Debug | 0 | [B-003](BACKLOG.md#b-003) | ✅ |
 | REQ-VEND-01 | Tüm 3. parti bağımlılıklar kaynak olarak repoda; build internet istemez | 0+ | [B-010](BACKLOG.md#b-010), [B-020](BACKLOG.md#b-020), [B-030](BACKLOG.md#b-030) | ⏳ |
-| REQ-PORT-01 | Windows-portable kaynak (compat shim: sys/time.h vb.); MinGW cross-compile smoke geçer | 0 | [B-004](BACKLOG.md#b-004) | ⛔ BLOCKED (root gerekir: `sudo dnf install mingw64-gcc`) |
+| REQ-PORT-01 | Windows-portable kaynak (compat shim: sys/time.h vb.); MinGW cross-compile smoke geçer | 0 | [B-004](BACKLOG.md#b-004) | ⛔ BLOCKED (C++ cross-derleyici eksik: `sudo dnf install mingw64-gcc-c++ mingw64-libstdc++`) |
 | REQ-DEP-01 | ZMQ transport modülü (`malzmq`) derlenir, backend vtable'ını uygular | 1 | [B-011](BACKLOG.md#b-011), [B-012](BACKLOG.md#b-012) | ✅ |
 | REQ-FUNC-01 | PubSub demosu: 2 süreç, ZMQ üzerinden Update/Subscribe | 1 | [B-013](BACKLOG.md#b-013) | ✅ |
 | REQ-FUNC-02 | Invoke demosu: request/invoke/response, ZMQ | 1 | [B-014](BACKLOG.md#b-014) | ✅ |
