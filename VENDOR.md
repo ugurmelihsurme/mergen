@@ -10,6 +10,8 @@
 | Eclipse Cyclone DDS | seçilecek | EPL-2.0 | Cyclone backend | ⏳ B-020 |
 | eProsima Fast DDS + fastcdr + foonathan_memory | seçilecek | Apache-2.0 | FastDDS backend | ⏳ B-030 (en ağır; opsiyon kapalıysa derlenmez) |
 | cpp-httplib | seçilecek | MIT | REST facade (Faz 3) | ⏳ B-052 (tek header, `third_party/`) |
+| spdlog | **1.14.1** | MIT | Yapısal loglama adapter'ı (B-070): seviye/sink/rotasyon/dağıtım | ✅ `third_party/spdlog/` — **header-only**, sadece `include/` + LICENSE + UPSTREAM.md; `SPDLOG_HEADER_ONLY`, harici fmt yok, install adımı yok |
+| Catch2 | **2.13.10** | BSL-1.0 | Unit test framework'ü (B-070 ve sonrası) | ✅ `third_party/catch2/` — **single-header** (`single_include/catch2/catch.hpp`); v3'e geçiş tabanı C++14 yapar, o yüzden v2 |
 | `third_party/compat/` | yerli | MIT | MSVC shim: `sys/time.h`, `unistd` ayrıştırmaları | ⏳ B-004 |
 
 ## Kurallar
@@ -22,3 +24,5 @@
    - `ZEROMQ_INCLUDE_DIRS`/`ZEROMQ_LIBRARIES` cache short-circuit: czmq'nin pkg-config tabanlı FindZeroMQ'su yerine in-tree hedef
    - `cmake/CTestCustom.cmake`: vendor testlerinin (czmq_selftest) ctest'ten yok sayılması
    - `CMAKE_POLICY_VERSION_MINIMUM 3.5`: CMake 4.x ↔ 2015-era vendor CMake uyumu
+6. **Header-only vendor** (spdlog, Catch2, cpp-httplib) `add_subdirectory` ile **derlenmez**: sadece `target_include_directories(... PRIVATE third_party/<x>/include)` ile kullanılır. Deploy paketinde derlenecek/taşınacak bir şey üretmez, `install()` adımı yoktur.
+7. **C++ tabanı iki katmandadır:** vendor (`ccsdsmo_malc_plusdds/*`) kendi `CMAKE_CXX_STANDARD 11`'ında kalır; bizim kaynaklarımız (`maldds`, `tests`, `demo`) `MO_CXX_STANDARD` ile derlenir (varsayılan **17**, kapalı ağdaki eski MSVC için **14**). Kaynak: `CMakeLists.txt` başlığı; deploy tablosu: [DEPLOY.md](DEPLOY.md).
