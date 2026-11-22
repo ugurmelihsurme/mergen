@@ -42,6 +42,11 @@ if(BASH_PROGRAM)
     # sources (air-gapped build depends on it). Skips itself outside a git checkout.
     add_test(NAME vendor_complete
              COMMAND "${BASH_PROGRAM}" "${CMAKE_SOURCE_DIR}/scripts/check_vendor_complete.sh" "${CMAKE_SOURCE_DIR}")
+    # Test hygiene: a `const char *` compared to a literal with == pins an
+    # ADDRESS, not content — it passes in a static build and fails in a shared
+    # one against unchanged code. Measured once; guarded from now on.
+    add_test(NAME test_hygiene
+             COMMAND "${BASH_PROGRAM}" "${CMAKE_SOURCE_DIR}/scripts/check_test_hygiene.sh" "${CMAKE_SOURCE_DIR}")
 else()
     message(STATUS "bash not found: BACKLOG consistency check (tracking) skipped")
 endif()

@@ -45,14 +45,24 @@ std::string render(size_t (*fmt)(char *, size_t, const mo_log_record_t *),
 
 } // namespace
 
+/* mo_log_severity_name() returns a const char* that lives in the library, while
+ * the literal on the right lives in this translation unit. Comparing them with
+ * == compares POINTERS: a static build merges the two literals to one address
+ * and the check passes by accident, a shared build does not and the same test
+ * turns red for a reason that has nothing to do with the code under test.
+ * Comparing through std::string pins the *content*, which is what we mean. */
+static std::string sev(int severity) {
+  return std::string(mo_log_severity_name(severity));
+}
+
 TEST_CASE("mo_log_severity_name maps syslog severities", "[log][severity]") {
-  CHECK(mo_log_severity_name(MO_LOG_ERR) == "ERR");
-  CHECK(mo_log_severity_name(MO_LOG_WARNING) == "WARNING");
-  CHECK(mo_log_severity_name(MO_LOG_INFO) == "INFO");
-  CHECK(mo_log_severity_name(MO_LOG_DEBUG) == "DEBUG");
+  CHECK(sev(MO_LOG_ERR) == "ERR");
+  CHECK(sev(MO_LOG_WARNING) == "WARNING");
+  CHECK(sev(MO_LOG_INFO) == "INFO");
+  CHECK(sev(MO_LOG_DEBUG) == "DEBUG");
   SECTION("out of range falls back to DEBUG rather than crashing") {
-    CHECK(mo_log_severity_name(-1) == "DEBUG");
-    CHECK(mo_log_severity_name(99) == "DEBUG");
+    CHECK(sev(-1) == "DEBUG");
+    CHECK(sev(99) == "DEBUG");
   }
 }
 
