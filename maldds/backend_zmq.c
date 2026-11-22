@@ -151,9 +151,17 @@ fail:
 
 static int zmq_start(mo_backend_t *self) {
   zmq_impl_t *impl = (zmq_impl_t *)self->impl;
+  /* The port the sockets are ACTUALLY bound to is not necessarily impl->port:
+   * with a service map, map_get_local_ptp() binds MO_ZMQ_BIND_PORT so several
+   * processes can share one canonical URI space. Logging impl->port there would
+   * tell an operator the node listens on a port it does not own — a record that
+   * lies is worse than no record, so both are reported. */
+  const char *env_bind = impl->service_map ? getenv("MO_ZMQ_BIND_PORT") : NULL;
+  const char *bind_port = (env_bind && *env_bind) ? env_bind : impl->port;
   const mo_log_field_t fields[] = {{"backend", "zmq"},
                                    {"bind_host", impl->hostname},
-                                   {"bind_port", impl->port},
+                                   {"bind_port", bind_port},
+                                   {"uri_port", impl->port},
                                    {"service_map", impl->service_map ? "custom" : "default"}};
   int rc;
 
@@ -161,7 +169,7 @@ static int zmq_start(mo_backend_t *self) {
     mo_log_write_fields(MO_LOG_NOTICE, "mo.transport.backend.start", fields,
                         sizeof(fields) / sizeof(fields[0]),
                         "starting malzmq transport on %s:%s", impl->hostname,
-                        impl->port);
+                        bind_port);
   rc = malzmq_ctx_start(impl->zctx);
   if (rc != 0 && mo_log_enabled(MO_LOG_ERR)) {
     const mo_log_field_t err[] = {{"backend", "zmq"}, {"rc", "nonzero"}};

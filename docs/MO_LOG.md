@@ -53,12 +53,12 @@ Her kayıtta şu alanlar vardır (üç formatta da aynı anlamlarla):
 ### Örnek kayıtlar (canlı çalıştırmadan)
 
 ```json
-{"ts":"2026-11-21T18:48:26.333Z","severity":"NOTICE","event":"mo.process.start","app":"mo-demo","host":"gs-01","pid":115934,"role":"broker","log_targets":"file:/tmp/mo_siem.jsonl stdout","log_format":"json","msg":"mo_pubsub_demo starting as broker"}
-{"ts":"2026-11-21T18:48:26.334Z","severity":"NOTICE","event":"mo.transport.backend.start","app":"mo-demo","host":"gs-01","pid":115934,"backend":"zmq","bind_host":"localhost","bind_port":"6666","service_map":"default","msg":"starting malzmq transport on localhost:6666"}
+{"ts":"2026-11-22T07:41:01.430Z","severity":"NOTICE","event":"mo.process.start","app":"mo-demo","host":"fedora","pid":49864,"role":"broker","log_targets":"file:/tmp/mo_siem.jsonl stdout","log_format":"json","msg":"mo_pubsub_demo starting as broker"}
+{"ts":"2026-11-22T07:41:01.431Z","severity":"NOTICE","event":"mo.transport.backend.start","app":"mo-demo","host":"fedora","pid":49864,"backend":"zmq","bind_host":"localhost","bind_port":"6700","uri_port":"6666","service_map":"custom","msg":"starting malzmq transport on localhost:6700"}
 ```
 
 ```
-<133>1 2026-11-21T20:32:16.074Z gs-01 mo-demo 182286 mo.transport.backend.start [mo@32473 severity="NOTICE" event="mo.transport.backend.start" backend="zmq" bind_host="localhost" bind_port="6666" service_map="default"] starting malzmq transport on localhost:6666
+<133>1 2026-11-22T07:41:06.537Z fedora mo-demo 49931 mo.transport.backend.start [mo@32473 severity="NOTICE" event="mo.transport.backend.start" backend="zmq" bind_host="localhost" bind_port="6700" uri_port="6666" service_map="custom"] starting malzmq transport on localhost:6700
 ```
 
 ## 4. Olay kataloğu (`event`)
@@ -69,7 +69,7 @@ Her kayıtta şu alanlar vardır (üç formatta da aynı anlamlarla):
 |---|---|---|---|
 | `mo.process.start` | NOTICE | `demo/src/app_log.c` | `role`, `log_targets`, `log_format` |
 | `mo.process.stop` | NOTICE | `demo/src/app_log.c` | `role`, `stats` (`tx=.. rx=.. errors=..`), `fallback_events` |
-| `mo.transport.backend.start` | NOTICE | `maldds/backend_zmq.c` | `backend`, `bind_host`, `bind_port`, `service_map` |
+| `mo.transport.backend.start` | NOTICE | `maldds/backend_zmq.c` | `backend`, `bind_host`, **`bind_port` = soketin gerçekten bağlandığı port**, `uri_port` = URI taban portu, `service_map` |
 | `mo.transport.backend.start_failed` | ERR | `maldds/backend_zmq.c` | `backend`, `rc` |
 | `mo.transport.backend.stop` | NOTICE | `maldds/backend_zmq.c` | `backend` |
 | `mo.transport.route.unmapped` | WARNING | `maldds/backend_zmq.c` | `uri`, `port`, `reason` — **çok süreçli çalışmada `--map` eksikse trafiğin sessizce kendi portuna dönmesinin tek göstergesi** |
@@ -150,6 +150,7 @@ Kurallar:
 - **Canlı bağlantı kontrolü:** `scripts/check_logging.sh [build-dir]` — üç rolü gerçekten çalıştırır, yazılan JSON'u satır satır parse edip **çift anahtar** avlar, sonra UDP collector açıp RFC 5424 kayıtlarının gerçekten teslim edildiğini doğrular (SIEM olmadan SIEM testi). Portlar OS'tan alınır, paralel çalışmaya izin verir; deploy sonrası smoke test olarak da çalıştırılabilir.
 
 Bilinen sınırlar (bilinçli):
+- **`stats` (`tx/rx/errors`) vtable sarmalayıcısının görüşüdür.** ZMQ backend'de mesajlar `mal_ctx` üzerinden doğrudan aktığı için sayaçlar şu an `0` döner — `mo.process.stop` kaydındaki `stats` alanına bakıp "düğüm sessiz" alarmı **kurmayın**. Gerçek sayaç kaynağı B-042'de malzmq/mal_ctx seviyesinden beslenecek (o zamana kadar sessizlik tespiti `mo.process.stop` yokluğuyla değil, collector tarafındaki ingest boşluğuyla yapılır).
 - **Kayıt başına flush** → yüksek mesaj hızında disk I/O ölçümü Faz 2c benchmark'ına bağlanmalı (gerekirse batch/async sink).
 - syslog sink **best-effort**'tur (UDP kaybolabilir; TCP'de collector düşerse kayıt düşer). Güvenilebilir teslim (persistent queue / RELP) kapsam dışı — SIEM tarafının collector'ı buna göre seçilmeli.
 - TLS (RFC 5425 / 6514) **yok**; kapalı ağda genellikle syslog-ng/collector tarafında tünellenir.
