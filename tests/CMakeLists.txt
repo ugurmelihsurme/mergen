@@ -38,6 +38,10 @@ find_program(BASH_PROGRAM bash)
 if(BASH_PROGRAM)
     add_test(NAME tracking
              COMMAND "${BASH_PROGRAM}" "${CMAKE_SOURCE_DIR}/scripts/check_tracking.sh" "${CMAKE_SOURCE_DIR}")
+    # Vendored tree completeness: an ignore rule must never silently drop vendor
+    # sources (air-gapped build depends on it). Skips itself outside a git checkout.
+    add_test(NAME vendor_complete
+             COMMAND "${BASH_PROGRAM}" "${CMAKE_SOURCE_DIR}/scripts/check_vendor_complete.sh" "${CMAKE_SOURCE_DIR}")
 else()
     message(STATUS "bash not found: BACKLOG consistency check (tracking) skipped")
 endif()

@@ -65,8 +65,12 @@ third_party/**/build/
 # Misc regenerables
 *.log
 *.tmp
-core
-core.[0-9]*
+# Core dumps from a crashed run — anchored to the repo root on purpose.
+# An unanchored `core` also matched third_party/cyclonedds/src/core/ and
+# silently dropped 427 of 1034 vendored Cyclone files (found while vendoring,
+# 2026-11-22 — the tree would have built here but not from a fresh clone).
+/core
+/core.[0-9]*
 *.core
 __pycache__/
 *.pyc
