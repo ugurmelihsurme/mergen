@@ -146,6 +146,40 @@ else
     fi
 fi
 
+# ------------------------------- PLAN.md "Sonraki iş" must agree with BACKLOG
+if [ -n "$next_line" ] && [ -n "${next_id:-}" ]; then
+    plan_line=$(grep -m1 -E '\*\*Sonraki iş: B-[0-9]+' "$ROOT/PLAN.md" || true)
+    if [ -z "$plan_line" ]; then
+        bad "PLAN.md has no 'Sonraki iş' line — the next step is declared in two places; both must exist and agree"
+    else
+        plan_id=$(printf '%s' "$plan_line" | grep -oE 'B-[0-9]+' | head -1)
+        if [ "$plan_id" != "$next_id" ]; then
+            bad "BACKLOG says next is $next_id but PLAN.md says $plan_id — one source of truth (use scripts/advance_next.sh)"
+        else
+            ok "PLAN.md next step agrees ($plan_id)"
+        fi
+    fi
+fi
+
+# ------------------------------------------ no-ask continuation mechanism
+# AGENTS.md documents how to pick up the next backlog item without asking the
+# user; resume/advance_next/verify are its moving parts. If they rot, "continue
+# autonomously" silently stops working — so their presence is checked here.
+mech_missing=""
+for f in AGENTS.md scripts/resume.sh scripts/advance_next.sh scripts/verify.sh; do
+    [ -f "$ROOT/$f" ] || mech_missing="$mech_missing $f"
+done
+for s in resume advance_next verify; do
+    [ -x "$ROOT/scripts/$s.sh" ] || mech_missing="$mech_missing scripts/$s.sh(+x)"
+done
+if [ -n "$mech_missing" ]; then
+    bad "no-ask continuation mechanism incomplete, missing:$mech_missing"
+else
+    grep -q 'scripts/resume.sh' "$ROOT/AGENTS.md" \
+        || bad "AGENTS.md must point at scripts/resume.sh (the entry point)"
+    [ "$fail" -eq 0 ] && ok "continuation mechanism present (AGENTS.md + resume/advance_next/verify)"
+fi
+
 # ------------------------------- REQUIREMENTS <-> BACKLOG status consistency
 req_report=$(awk -v done_list="$done_ids" '
     BEGIN {
