@@ -109,6 +109,32 @@ if(MO_TRANSPORT_MALTCP)
   add_subdirectory(ccsdsmo_malc_plusdds/maltcp)
 endif()
 
+# ---------------------------------------------------------------------------
+# Cyclone DDS backend vendor tree (B-020). third_party/cyclonedds/UPSTREAM.md
+# Opt-in: with the option OFF nothing changes for the existing zmq/no-zmq
+# build matrix (the subdirectory is not even added).
+#
+# Only the C core is wanted. These are DIRECTORY-SCOPED normal variables, so
+# CMP0077 (vendor sets cmake_minimum_required(3.16) → NEW) makes Cyclone's
+# option() calls honour them without poisoning our cache: our own ctest set
+# and configure stay untouched.
+# ---------------------------------------------------------------------------
+if(MO_TRANSPORT_DDS_CYCLONE)
+  set(BUILD_IDLC      OFF)   # no IDL compiler → no Java/codegen in an air-gapped tree
+  set(BUILD_DDSPERF   OFF)   # we link the library, not its benchmark tool
+  set(BUILD_TESTING   OFF)   # vendor tests must not join our ctest set
+  set(BUILD_EXAMPLES  OFF)
+  set(BUILD_DOCS      OFF)   # also drops the Sphinx requirement
+  set(ENABLE_SECURITY OFF)   # identity/crypto layer out of scope
+  set(ENABLE_LTO      OFF)   # deterministic, faster link
+  set(WERROR          OFF)   # our warning policy does not apply to vendor code
+  # Packaging is ours (B-061): keep Cyclone's install() rules out of the tree.
+  # Otherwise `cmake --install` would scatter dds headers/configs into the
+  # deploy prefix without anyone deciding to ship them.
+  set(CMAKE_SKIP_INSTALL_RULES ON)
+  add_subdirectory(third_party/cyclonedds)
+endif()
+
 # mo_dds core: backend vtable + registry (B-012). Must come after transports.
 add_subdirectory(maldds)
 

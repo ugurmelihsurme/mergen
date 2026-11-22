@@ -32,6 +32,17 @@
       }
     },
     {
+      "name": "linux-x64-cyclone",
+      "displayName": "Linux x64 static Release + vendored Cyclone DDS (B-020)",
+      "inherits": "base",
+      "generator": "Unix Makefiles",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_SHARED_LIBS": "OFF",
+        "MO_TRANSPORT_DDS_CYCLONE": "ON"
+      }
+    },
+    {
       "name": "windows-x64",
       "displayName": "Windows x64 static Release (MSVC)",
       "inherits": "base",
@@ -61,6 +72,7 @@
   "buildPresets": [
     { "name": "linux-x64", "configurePreset": "linux-x64", "jobs": 8 },
     { "name": "linux-x64-shared", "configurePreset": "linux-x64-shared", "jobs": 8 },
+    { "name": "linux-x64-cyclone", "configurePreset": "linux-x64-cyclone", "jobs": 8 },
     { "name": "windows-x64", "configurePreset": "windows-x64" },
     { "name": "mingw-cross", "configurePreset": "mingw-cross", "jobs": 8 }
   ]

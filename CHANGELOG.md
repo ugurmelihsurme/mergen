@@ -1,5 +1,37 @@
 # CHANGELOG
 
+## 2026-11-22 — B-020: Eclipse Cyclone DDS 0.10.5 vendor + in-tree derleme (Faz 2a'ya giriş)
+- **Vendor:** cyclonedds `0.10.5` tag archive (release asset yok) → `third_party/cyclonedds/`,
+  15 MB / 1033 dosya, sha256 `ec3ec898…821848`, `UPSTREAM.md` (orijin, budama listesi,
+  derleme bayrakları, **uygulanan yama: yok**). 11.x bilinçli seçilmedi: kapalı ağ hedefinde
+  davranış sürprizi istemiyoruz; 0.10 hattının son sürümü.
+- **Budama (5.5 MB):** `docs/dev|manual` (yalnız `BUILD_DOCS`+Sphinx), `examples`, `fuzz`,
+  `.azure`, `WiX`, CI dosyaları. `docs/CMakeLists.txt` **korundu** — kök CMake onu koşulsuz
+  ekliyor; budamadan önce her yolun CMake referansı doğrulandı, `.gitmodules` boş (alt modül yok).
+- **Entegrasyon, vendor'a dokunmadan:** kök `CMakeLists.txt`'te `MO_TRANSPORT_DDS_CYCLONE`
+  (varsayılan **OFF** → mevcut zmq'li/zmq'siz matris aynen kalır). Bayraklar **dizin-kapsamlı
+  normal değişken**: vendorun `cmake_minimum_required(3.16)`'sı CMP0077'yi NEW yaptığı için
+  `option()` bunları görür ve **CACHE zehirlenmez** (bizim `BUILD_TESTING`/ctest davranışımız
+  bozulmaz). `CMAKE_SKIP_INSTALL_RULES=ON`: Cyclone'un `install()` kuralları deploy prefix'ine
+  sızmaz (paketleme kararı B-061'de bizde).
+- **Kritik karar:** **idlc/Java codegen kullanılmayacak.** DDS Topic'i elle tanımlı opak
+  `octet sequence`; MAL başlık+gövde zaten malbinary ile serileşiyor — ikinci bir serileştirme
+  katmanı ve ek toolchain gereksiz. Bu, air-gap kuralını korumak için bağlayıcı (B-021).
+- **Doğrulama:** izole ham ağaç (GCC 16, CMake 4.x) configure+build rc=0, **0 hata** (2 uyarı),
+  ~60 sn; proje içinde `cmake --preset linux-x64-cyclone` → `lib/libddsc.a` 2.2 MB,
+  `nm` → `T dds_create_participant`; `ctest` **3/3** ve `ctest -N` yalnız bizim 3 testimiz
+  (vendor testleri dahil olmadı); `cmake --install` → prefix'te dds dosyası **yok**;
+  varsayılan + zmq ağaçlarında `cyclonedds` referansı yok (reconfigure rc=0).
+- Yeni preset `linux-x64-cyclone` (configure+build). VENDOR.md satırı gerçeğe çekildi.
+  İlerleme **14/26 (%54)**. **Sıradaki iş: B-021** — Cyclone backend (policy'nin `cyclone`
+  adı artık boş vaat değil, kütüphane hazır; backend yok).
+- **Vendoring sırasında bulunan iki gerçek air-gap hatası** (ayrı commit `699581b`): kök
+  `.gitignore`'daki `core` kalıbı `third_party/cyclonedds/src/core/`'u (427/1034 dosya),
+  czmq'nin kendi `.gitignore`'undaki `czmq_selftest*` kalıbı CMake'in koşulsuz istediği
+  `src/czmq_selftest.c`'yi yutuyordu — ikisi de **taze clone'da** build'i kırardı, buradaki
+  ağaçta görünmüyordu (dosyalar diskte). Artık `scripts/check_vendor_complete.sh`
+  (ctest `vendor_complete`) disk↔git eşitsizliğini kırmızı yapar; VENDOR.md kural 8.
+
 ## 2026-11-22 — kayıt gözden geçirmesi: ilerleme artık makineyle doğrulanıyor, sonraki iş ilan edildi
 - **`scripts/check_tracking.sh` (yeni, ctest'te `tracking`):** ilerleme sayısını maddelerden
   yeniden sayar (anchor'dan bağımsız regex), faz başlıklarıyla ve REQUIREMENTS durumuyla
