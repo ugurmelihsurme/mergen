@@ -18,6 +18,13 @@
         CNES çekirdek: malutil → malattributes → mal → malbinary
 ```
 
+**Faz 2a durumu (2026-11-22):** Cyclone 0.10.5 vendor + in-tree derleme **hazır** (B-020 ✅,
+`MO_TRANSPORT_DDS_CYCLONE=ON` → `libddsc.a`); `maldds_cyclone` kutusu **henüz yazılmadı**
+(B-021). Topic tasarımı karara bağlandı: **elle tanımlı opaque `octet sequence`** — MAL
+başlık+gövde malbinary ile zaten serileşiyor, DDS-XTypes/idlc codegen kullanılmıyor (Java
+bağımlılığı ve ikinci serileştirme katmanı yok). Ayrıntı:
+[third_party/cyclonedds/UPSTREAM.md](third_party/cyclonedds/UPSTREAM.md).
+
 ## Backend vtable (B-012 — `include/momaldds/backend_ops.h`, uygulandı)
 ```c
 typedef struct mo_backend_ops {

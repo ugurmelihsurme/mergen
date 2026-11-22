@@ -35,7 +35,9 @@ README_{WINDOWS,LINUX}.txt
 3. **NiFi:** REST JSON (`POST /v1/messages`, `GET /v1/streams/{topic}/poll`, `GET /v1/stats`) — InvokeHTTP/GetHTTP processorları ile (Faz 3).
 
 ## Doğrulama (deploy kanıtı — backlog'a bağlanır)
-- [ ] Clean checkout + network namespace/air-gap benzetimi → build başarılı (B-062)
+- [x] **Vendor bütünlüğü:** `scripts/check_vendor_complete.sh` (ctest `vendor_complete`) — `third_party/` altındaki her dosya git'te; ignore kuralı sessizce vendor kaynağı düşüremez (2026-11-22'de iki gerçek vaka bulundu, VENDOR.md kural 8)
+- [x] **Taze clone build (ağ açık):** `git clone` → `cmake -S . -B bz -DMO_TRANSPORT_ZMQ=ON` + build + ctest **rc=0**; aynısı `-DMO_TRANSPORT_DDS_CYCLONE=ON` için **rc=0** (`libddsc.a` dahil), 2026-11-22
+- [ ] Clean checkout + network namespace/air-gap benzetimi → build başarılı (B-062: `unshare -n` ve Windows MinGW smoke kaldı)
 - [ ] Zip'ten çıkan demo çalışıyor + `/v1/stats` JSON dönüyor (B-052/B-061)
 
 ## Windows notları
