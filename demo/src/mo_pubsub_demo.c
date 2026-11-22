@@ -17,6 +17,7 @@
 #include <string.h>
 
 #include "momaldds/backend_ops.h"
+#include "app_log.h"
 #include "app_shutdown.h"
 #include "map_args.h"
 #include "malbinary_encoder.h"
@@ -187,6 +188,11 @@ int main(int argc, char **argv) {
   /* CLI demos: line-buffer even when stdout is a pipe, so logs stream. */
   setvbuf(stdout, NULL, _IOLBF, 0);
 
+  /* Logging is opt-in via MO_LOG_* env vars (see docs/MO_LOG.md); the demo only
+   * initialises it, so a plain `mo_pubsub_demo --role subscriber` stays quiet
+   * unless MO_LOG_LEVEL is set. */
+  mo_app_log_start("mo_pubsub_demo", role);
+
   mo_backend_registry_init();
   default_backend = mo_backend_available("zmq") ? "zmq" : NULL;
   if (!backend_name)
@@ -242,6 +248,7 @@ int main(int argc, char **argv) {
          (unsigned long long)g_backend->stats.tx_messages,
          (unsigned long long)g_backend->stats.rx_messages,
          (unsigned long long)g_backend->stats.errors);
+  mo_app_log_stop("mo_pubsub_demo", role, &g_backend->stats);
 
   /* Actors live on the mal_ctx owned by the backend: reap them first. A role
    * that was never told to stop (the broker is pure service) must be

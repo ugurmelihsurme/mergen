@@ -1,14 +1,15 @@
 # B-013 demo: CNES pubsub interaction over the mo_backend transport vtable.
 # Built only when at least one transport is compiled in.
 if(MO_TRANSPORT_ZMQ)
-  # Shared demo helpers: CLI map parsing (map_args) and orderly actor teardown
-  # (app_shutdown). Compiled into each executable — both are separate binaries
-  # and the helpers are a handful of functions, so a library would only add
-  # indirection.
+  # Shared demo helpers: CLI map parsing (map_args), orderly actor teardown
+  # (app_shutdown) and the lifecycle logging choreography (app_log). Compiled
+  # into each executable — both are separate binaries and the helpers are a
+  # handful of functions, so a library would only add indirection.
   add_executable(mo_pubsub_demo
       src/mo_pubsub_demo.c
       src/map_args.c
       src/app_shutdown.c
+      src/app_log.c
       src/pubsub_app_broker.c
       src/pubsub_app_mypublisher.c
       src/pubsub_app_mysubscriber.c
@@ -31,6 +32,7 @@ if(MO_TRANSPORT_ZMQ)
       src/mo_invoke_demo.c
       src/map_args.c
       src/app_shutdown.c
+      src/app_log.c
       src/invoke_app_myprovider.c
       src/invoke_app_myconsumer.c
   )

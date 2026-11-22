@@ -23,6 +23,7 @@
 #include <string.h>
 
 #include "momaldds/backend_ops.h"
+#include "app_log.h"
 #include "app_shutdown.h"
 #include "map_args.h"
 #include "malbinary_encoder.h"
@@ -149,6 +150,8 @@ int main(int argc, char **argv) {
     return 1;
   }
 
+  mo_app_log_start("mo_invoke_demo", role);
+
   mo_backend_registry_init();
   default_backend = mo_backend_available("zmq") ? "zmq" : NULL;
   if (!backend_name)
@@ -194,6 +197,7 @@ int main(int argc, char **argv) {
          (unsigned long long)g_backend->stats.tx_messages,
          (unsigned long long)g_backend->stats.rx_messages,
          (unsigned long long)g_backend->stats.errors);
+  mo_app_log_stop("mo_invoke_demo", role, &g_backend->stats);
 
   mo_app_destroy_actor(mal_ctx, &consumer_actor);
   mo_app_destroy_actor(mal_ctx, &provider_actor);

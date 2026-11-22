@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "momaldds/backend_ops.h"
+#include "momaldds/mo_log.h"
 #include "momaldds/mo_service_map.h"
 #include "malzmq.h"
 
@@ -41,10 +42,14 @@ static int zmq_mapped_port(mo_service_map_t map, const char *uri, int fallback) 
   if (!map || !uri)
     return fallback;
   port = mo_service_map_resolve(map, uri, fallback);
-  if (port == fallback && getenv("MO_DDS_ZMQ_MAP_DEBUG"))
-    fprintf(stderr,
-            "mo_backend_zmq: no map entry for '%s'; falling back to the URI port %d\n",
-            uri, fallback);
+  if (port == fallback && mo_log_enabled(MO_LOG_WARNING)) {
+    const mo_log_field_t fields[] = {{"uri", uri},
+                                     {"port", "(uri default)"},
+                                     {"reason", "no map entry"}};
+    mo_log_write_fields(MO_LOG_WARNING, "mo.transport.route.unmapped", fields,
+                        sizeof(fields) / sizeof(fields[0]),
+                        "no service-map entry for %s; using the URI port", uri);
+  }
   return port;
 }
 
@@ -146,11 +151,35 @@ fail:
 
 static int zmq_start(mo_backend_t *self) {
   zmq_impl_t *impl = (zmq_impl_t *)self->impl;
-  return malzmq_ctx_start(impl->zctx);
+  const mo_log_field_t fields[] = {{"backend", "zmq"},
+                                   {"bind_host", impl->hostname},
+                                   {"bind_port", impl->port},
+                                   {"service_map", impl->service_map ? "custom" : "default"}};
+  int rc;
+
+  if (mo_log_enabled(MO_LOG_NOTICE))
+    mo_log_write_fields(MO_LOG_NOTICE, "mo.transport.backend.start", fields,
+                        sizeof(fields) / sizeof(fields[0]),
+                        "starting malzmq transport on %s:%s", impl->hostname,
+                        impl->port);
+  rc = malzmq_ctx_start(impl->zctx);
+  if (rc != 0 && mo_log_enabled(MO_LOG_ERR)) {
+    const mo_log_field_t err[] = {{"backend", "zmq"}, {"rc", "nonzero"}};
+    mo_log_write_fields(MO_LOG_ERR, "mo.transport.backend.start_failed", err,
+                        sizeof(err) / sizeof(err[0]),
+                        "malzmq event loop returned %d", rc);
+  }
+  return rc;
 }
 
 static int zmq_stop(mo_backend_t *self) {
   zmq_impl_t *impl = (zmq_impl_t *)self->impl;
+
+  if (mo_log_enabled(MO_LOG_NOTICE)) {
+    const mo_log_field_t fields[] = {{"backend", "zmq"}};
+    mo_log_write_fields(MO_LOG_NOTICE, "mo.transport.backend.stop", fields, 1,
+                        "stopping malzmq transport");
+  }
   return malzmq_ctx_stop(impl->zctx);
 }
 
