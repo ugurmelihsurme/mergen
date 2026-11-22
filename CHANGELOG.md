@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## 2026-11-22 — B-070: yapısal loglama + SIEM hattı; C++17 tabanı; B-014 kapatıldı
+- **Loglama (B-070 / REQ-LOG-01):** üç katman — `include/momaldds/mo_log.h` (saf C API),
+  `maldds/mo_log_fields.{h,c}` (**wire format**: ISO8601 UTC, syslog seviye adı, JSON kaçışı,
+  RFC 5424 HEADR+SD), `maldds/mo_log_spdlog.cpp` (adapter: seviye, stdout/dönen dosya/UDP/TCP sink,
+  kayıt başına flush). Adapter değişse de SIEM sorgusu bozulmaz — iddia `ctest` ile kilitli (DIP).
+  Konfig env ile (`MO_LOG_LEVEL/FORMAT/FILE/SYSLOG/SYSLOG_PROTO/APP/HOST/FACILITY`); **açılışta log kapalı**,
+  bozuk değer logu susturmaz. Vendor: **spdlog 1.14.1 header-only** (`third_party/spdlog`, MIT, fmt yok).
+- **Rezerv anahtar koruması:** `ts/severity/event/app/host/pid/msg/facility` çağrıcı alanı olarak
+  geçerse düşürülür → hiçbir kayıt çift anahtar üretemez (strict collector reddederdi). Taşınmaz.
+- **Canlı doğrulama:** `scripts/check_logging.sh` — 3 rollü gerçek çalıştırmanın JSONL'i satır satır
+  parse edilir (duplicate-key hook) + UDP collector `[mo@32473]` kayıtlarını gerçekten alır.
+  2 ardışık koşu rc=0 (12 kayıt / 4 event, 4 syslog kaydı). Portlar OS'tan, prosesler PID ile → paralel koşabilir.
+- **Düzeltilen gerçek hata:** `mo.transport.backend.start` kaydı `bind_port` olarak URI taban portunu
+  yazıyordu; service-map'li kurulumda soket `MO_ZMQ_BIND_PORT`'a bağlanır → operatör **sahip olunmayan**
+  bir portu dinliyor sanırdı. Artık `bind_port` = gerçek soket portu, `uri_port` ayrı alan.
+- **Dürüst sınır:** `stats tx/rx/errors` vtable sarmalayıcısının görüşü; ZMQ'da mesaj `mal_ctx`'ten
+  aktığı için hep 0 → bu alarma kurulmaz, gerçek sayaç B-042'de (BACKLOG'a not düşüldü).
+- **C++ tabanı:** bizim kaynaklar **C++17** (`MO_CXX_STANDARD=14|17`, eski MSVC için 14 kapısı açık),
+  vendor MAL ağacı kendi `11`'inde kalır (`LibraryConfig.cmake` vendor tabanı bilerek 11 bırakıldı).
+- **B-014 kapatıldı:** invoke demosu taze doğrulandı (INVOKE→ACK→RESPONSE, "Consumer done."/"Provider done.").
+  Bulgu: `--map` olmadan aynı taban portu trafiği kendine geri döndürür — çok süreçli kurulum harita taşımak zorunda.
+- İlerleme **46%** (11/24). Sıradaki: B-020 (Cyclone vendor) veya B-041 (policy engine).
+
+
 ## 2026-11-21 — B-012/B-013: backend vtable + ZMQ pubsub demosu uç uca çalıştı
 - **B-012:** `include/momaldds/backend_ops.h` taşıyıcı vtable'ı (create/start/stop/destroy/
   mal_ctx/stats), `maldds/backend_registry.c` kaydı ve `maldds/backend_zmq.c` ZMQ sarmalayıcısı

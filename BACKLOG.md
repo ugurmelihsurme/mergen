@@ -2,9 +2,9 @@
 
 > Plan: [PLAN.md](PLAN.md) · Gereksinimler: [REQUIREMENTS.md](REQUIREMENTS.md) · Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
 
-## İlerleme: 9/21 → **43%** (Faz0 4/6 ▓▓▓▓▓▓▓▓░░ · Faz1 4/5 ▓▓▓▓▓▓▓▓▓░ · Faz2 0% · Faz3 0%) · 1 BLOCKED (B-004)
+## İlerleme: 11/24 → **46%** (Faz0 5/6 ▓▓▓▓▓▓▓▓▓░ · Faz1 5/5 ▓▓▓▓▓▓▓▓▓▓ · Gözlem 1/1 ▓▓▓▓▓▓▓▓▓▓ · Faz2 0% · Faz3 0%) · 1 BLOCKED (B-004)
 
-Skor = tamamlanan madde / toplam madde. Her `[x]` kanıt linki taşır. Son güncelleme: 2026-11-21.
+Skor = tamamlanan madde / toplam madde. Her `[x]` kanıt linki taşır. Son güncelleme: 2026-11-22.
 
 ## Faz 0 — Temel zincir + vendor altyapısı  [4/6]
 - <a id="b-000"></a>- [x] **B-000** Dokümantasyon seti (PLAN/REQUIREMENTS/ARCHITECTURE/DEPLOY/VENDOR/CHANGELOG, karşılıklı linkli) → REQ-DOC-01 · *kanıt: bu dosyalar, 2026-11-21*
@@ -19,7 +19,10 @@ Skor = tamamlanan madde / toplam madde. Her `[x]` kanıt linki taşır. Son gün
 - <a id="b-011"></a>- [x] **B-011** `malzmq` CMakeLists + derleme → REQ-DEP-01 · *kanıt: `libmalzmq.a` üretildi (77 `malzmq_` sembolü); eksik `malzmq_library.h` (mal/malbinary/zmq/czmq + `byte` typedef) ve `malzmq.h` opaque typedef'leri (`malzmq_header_t`/`malzmq_ctx_t`) restore edildi; `$<BUILD_INTERFACE>` ile export-set temiz. ctest yeşil, 2026-11-21*
 - <a id="b-012"></a>- [x] **B-012** `include/momaldds/backend_ops.h` vtable; ZMQ ilk backend olarak sarar → REQ-ARCH-01, REQ-DEP-01 · *kanıt: `backend_ops.h` + `maldds/backend_registry.c` + `maldds/backend_zmq.c` (libmo_dds.a); `--map` service→port URI mapping eklendi (malzmq'ın varsayılan tek-port eşlemesi çok-süreçli yönlendirmeyi kendine geri döndürüyordu; remote PTP artık haritadan, bind portu `MO_ZMQ_BIND_PORT`'tan). Statlar backend sarmalayıcısında. 2026-11-21*
 - <a id="b-013"></a>- [x] **B-013** pubsub_app 2-süreç demosu (config ile transport seçer) → REQ-FUNC-01 · *kanıt: `demo/mo_pubsub_demo` (broker/publisher/subscriber rolleri ayrı süreçler, `--backend zmq --map URI=PORT`); uç uca test: broker 8 etkileşim (register/publish_register/publish), publisher PUBLISH MSG, subscriber NOTIFY alındı ve testupdate gövdesi çözüldü (`src_uri`, `firstsubkey=MY FirstSubkey`). Eksik `malactor` kütüphanesi (CMakeLists + malactor_library.h + opaque typedef) ve testarea snapshot'ındaki kayıp typedef/prototipler restore edildi. Her iki build ağacında ctest %100. 2026-11-21*
-- <a id="b-014"></a>- [ ] **B-014** invoke_app demosu → REQ-FUNC-02
+- <a id="b-014"></a>- [x] **B-014** invoke_app demosu → REQ-FUNC-02 · *kanıt: `demo/mo_invoke_demo` (provider/consumer ayrı süreçler, `MO_ZMQ_BIND_PORT` + `--map`); 2026-11-22 taze çalıştırma: consumer `testinvoke_ack: 2, 0` → `testinvoke_response: 3, 0` → "Consumer done.", provider "Provider done." (INVOKE→ACK→RESPONSE zinciri ZMQ üzerinden). **Not:** aynı taban portu `--map`'siz vermek trafiği kendine geri döndürür — çok süreçli kurulum zorunlu olarak harita taşır (bkz. ARCHITECTURE §B-012).*
+
+## Gözlemlenebilirlik (talep: sağlam loglama + SIEM)  [1/1]
+- <a id="b-070"></a>- [x] **B-070** Yapısal loglama: saf C API (`mo_log.h`) + wire-format katmanı + spdlog adapter; JSON ve RFC 5424 UDP/TCP sink'leri; env konfig; birim testler + canlı doğrulama → REQ-LOG-01 · *kanıt: `ctest` → 25 test / 211 assertion PASS (JSON şeması, kaçışlar, **rezerv-anahtar regresyonu**, RFC 5424 PRI/NIL/SD). `scripts/check_logging.sh` arka arkaya 2 koşuda rc=0: 12 JSONL kayıt "no duplicate keys" + UDP collector'a 4 kayıt `[mo@32473]` teslim. Doküman: [docs/MO_LOG.md](docs/MO_LOG.md). Komutlar: `cmake --build build-zmq && ctest && bash scripts/check_logging.sh`, 2026-11-22*
 
 ## Faz 2a — Cyclone backend  [0/2]
 - <a id="b-020"></a>- [ ] **B-020** cyclonedds kaynağı vendor + derleme → REQ-VEND-01
@@ -31,7 +34,7 @@ Skor = tamamlanan madde / toplam madde. Her `[x]` kanıt linki taşır. Son gün
 
 ## Faz 2c — Policy + Raporlama  [0/3]
 - <a id="b-041"></a>- [ ] **B-041** Policy engine (eşik+tip kuralı+override+fallback), `mo_dds_router.json` → REQ-FUNC-05
-- <a id="b-042"></a>- [ ] **B-042** JSONL karar logu + backend stats JSON şeması → REQ-REP-01
+- <a id="b-042"></a>- [ ] **B-042** JSONL karar logu + backend stats JSON şeması → REQ-REP-01 · *kapsam notu: `mo_log` şeması ve sink'leri hazır (B-070) — buraya sadece `mo.routing.*` event'leri ve **gerçek sayaç kaynağı** eklenecek. Mevcut `tx/rx/errors` vtable sarmalayıcısının görüşü ve ZMQ'da hep 0 (mesajlar `mal_ctx` üzerinden akıyor); alarm kurmak için uygun değil, bkz. [docs/MO_LOG.md](docs/MO_LOG.md) §7.*
 - <a id="b-043"></a>- [ ] **B-043** Boyut bazlı benchmark; eşik kalibrasyon raporu → REQ-FUNC-06
 
 ## Faz 3 — API + Deploy  [0/5]
