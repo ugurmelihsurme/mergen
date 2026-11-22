@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## 2026-11-22 — kayıt gözden geçirmesi: ilerleme artık makineyle doğrulanıyor, sonraki iş ilan edildi
+- **`scripts/check_tracking.sh` (yeni, ctest'te `tracking`):** ilerleme sayısını maddelerden
+  yeniden sayar (anchor'dan bağımsız regex), faz başlıklarıyla ve REQUIREMENTS durumuyla
+  karşılaştırır; `[x]` → `kanıt:` ve açık madde → `sonraki:` zorunlu; `SIRADAKİ İŞ` açık bir
+  maddeyi işaret etmeli. **Kırmızı→yeşil yazıldı:** ilk koşu 4 gerçek tutarsızlık yakaladı
+  (`Faz 0 [4/6]`→5/6, `Faz 1 [0/5]`→5/5, REQ-FUNC-05 `⏳` ama B-041 ✅, 12 açık maddenin
+  `sonraki:` alanı yok). Bundan sonra kayıt çürümesi `ctest`'i kırar — elle tutulan sayı yok.
+- **Bulgular ve düzeltmeler:** (a) sayımlar `grep '^- [ ]'` ile denetlenemiyordu (kalemler
+  anchor öneki taşıyor) → script anchor-bağımsız saysın; (b) DEPLOY.md **olmayan**
+  `scripts/package.sh/ps1` komutlarını öneriyordu → "⏳ B-061" işaretlendi, yerine bugün
+  çalışan `cmake --install --prefix` yazıldı; (c) `file_encoding.c` yetim TODO'su artık
+  **[B-006](BACKLOG.md#b-006)** kalemi; (d) yapılmış ama izlenmeyen birim test altyapısı
+  **[B-015](BACKLOG.md#b-015)/[REQ-TEST-01](REQUIREMENTS.md)** olarak kanıtıyla kapatıldı.
+- **Görünürlük:** BACKLOG'a **📍 NEREDEYİZ** panosu (sonraki iş + gerekçe + ilk adım +
+  doğrulanmış taban + 13 açık işin sıra/bağımlılık/boyut/risk tablosu); her açık maddede
+  `sonraki:` ve bağımlılık; PLAN.md faz tablosuna **Durum** sütunu ve `Sonraki iş` satırı.
+- **Bağımlılık gerçeği:** B-043 (eşik kalibrasyonu) **B-020 + B-030'a** bağlı — tek transport
+  derlemedeyken ölçüm anlamsız; B-051 bilinçli olarak B-042'nin ardında (arayüzü raporu
+  belli olmadan dondurmak sonradan kırma maliyeti).
+- İlerleme **13/26 (%50)** — payda iki kalem büyüdü (B-006 açık, B-015 kapalı→açık kayıt).
+  **Sıradaki iş: B-020** — cyclonedds vendor (kabul kriteri BACKLOG'da).
+
 ## 2026-11-22 — B-041: yönlendirme policy engine + `mo_dds_router.json` + probe aracı
 - **Karar motoru (REQ-FUNC-05):** `mo_policy_decide()` — saf, allocation'sız C; sinyal sırası
   **override → tip kuralı → boyut eşiği (8192, dahil) → QoS-3 kabiliyeti → sağlık/fallback**.

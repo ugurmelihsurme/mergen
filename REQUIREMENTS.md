@@ -11,15 +11,16 @@ Durum kodları: ⏳ TODO · 🔨 IN_PROGRESS · ✅ DONE (kanıtıyla)
 | REQ-BUILD-02 | MAL Binary encode/decode roundtrip testi çalışır, exit 0 | 0 | [B-002](BACKLOG.md#b-002) | ✅ |
 | REQ-BUILD-03 | Statik (varsayılan) ve shared link; Release+Debug | 0 | [B-003](BACKLOG.md#b-003) | ✅ |
 | REQ-VEND-01 | Tüm 3. parti bağımlılıklar kaynak olarak repoda; build internet istemez | 0+ | [B-010](BACKLOG.md#b-010), [B-020](BACKLOG.md#b-020), [B-030](BACKLOG.md#b-030) | ⏳ |
-| REQ-PORT-01 | Windows-portable kaynak (compat shim: sys/time.h vb.); MinGW cross-compile smoke geçer | 0 | [B-004](BACKLOG.md#b-004) | ⛔ BLOCKED (C++ cross-derleyici eksik: `sudo dnf install mingw64-gcc-c++ mingw64-libstdc++`) |
+| REQ-PORT-01 | Windows-portable kaynak (compat shim: sys/time.h vb.); MinGW cross-compile smoke geçer | 0 | [B-004](BACKLOG.md#b-004) | ⛔ BLOCKED (root kurulumu: `sudo dnf install mingw64-gcc-c++ mingw64-libstdc++`) |
 | REQ-DEP-01 | ZMQ transport modülü (`malzmq`) derlenir, backend vtable'ını uygular | 1 | [B-011](BACKLOG.md#b-011), [B-012](BACKLOG.md#b-012) | ✅ |
 | REQ-FUNC-01 | PubSub demosu: 2 süreç, ZMQ üzerinden Update/Subscribe | 1 | [B-013](BACKLOG.md#b-013) | ✅ |
 | REQ-FUNC-02 | Invoke demosu: request/invoke/response, ZMQ | 1 | [B-014](BACKLOG.md#b-014) | ✅ |
 | REQ-ARCH-01 | `dds_backend_ops` vtable arayüzü tanımlı; backend'ler takılabilir | 1 | [B-012](BACKLOG.md#b-012) | ✅ |
 | REQ-LOG-01 | Yapısal loglama: saf C API, JSON + RFC 5424 (UDP/TCP) sink, env konfig; şema birim testlerle kilitli, teslim canlı doğrulanmış; SIEM sorgusu adapter'dan bağımsız | 1+ | [B-070](BACKLOG.md#b-070) | ✅ |
+| REQ-TEST-01 | Birim test altyapısı: Catch2 vendor + `tests/` + ctest; saf mantık testleri her konfigürasyonda koşar; canlı transport davranışı demo'lar + kanıt scriptlerinde | 1 | [B-015](BACKLOG.md#b-015) | ✅ |
 | REQ-FUNC-03 | Cyclone DDS backend: pubsub+invoke aynı demo üzerinden | 2a | [B-021](BACKLOG.md#b-021) | ⏳ |
 | REQ-FUNC-04 | Fast DDS backend (C wrapper): pubsub+invoke | 2b | [B-031](BACKLOG.md#b-031) | ⏳ |
-| REQ-FUNC-05 | Policy engine: boyut eşiği + tip kuralları + override + fallback (`config/mo_dds_router.json`) | 2c | [B-041](BACKLOG.md#b-041) | ⏳ |
+| REQ-FUNC-05 | Policy engine: boyut eşiği + tip kuralları + override + fallback (`config/mo_dds_router.json`) | 2c | [B-041](BACKLOG.md#b-041) | ✅ |
 | REQ-REP-01 | Raporlama: JSONL karar kayıtları + backend sağlık/stat JSON penceresi | 2c | [B-042](BACKLOG.md#b-042) | ⏳ |
 | REQ-FUNC-06 | Eşik kalibrasyonu: küçük/büyük mesaj benchmark'ı | 2c | [B-043](BACKLOG.md#b-043) | ⏳ |
 | REQ-API-01 | Facade C API (`moMalDDS`): init/publish/subscribe/invoke/register — DDS/MAL tipi sızmaz | 3 | [B-051](BACKLOG.md#b-051) | ⏳ |

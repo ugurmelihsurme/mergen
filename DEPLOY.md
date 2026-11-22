@@ -4,14 +4,17 @@
 
 ## Build (geliştirici tarafı)
 ```bash
-# Linux
-./scripts/build.sh                 # configure + build + install → deploy/linux-x64/
-./scripts/package.sh               # deploy/linux-x64 → mo_maldds-<ver>-linux-x64.zip
+# Linux — bugün çalışan komut (paket adımı B-061 ile gelecek)
+./scripts/build.sh                          # configure + build
+cmake --install build --prefix deploy/linux-x64   # deploy ağacını kurar
+```
+```bash
+# Zip paketleme: ⏳ B-061 — scripts/package.sh/ps1 henüz yazılmadı
+# (bu satır geldiğinde: deploy/<platform> → mo_maldds-<ver>-<platform>.zip)
 ```
 ```powershell
 # Windows (VS2022 x64 native prompt veya pwsh)
 .\scripts\build.ps1 -Config Release   # preset: windows-x64 → deploy\windows-x64\
-.\scripts\package.ps1
 ```
 Önkoşul: **sadece derleyici + CMake ≥3.17**. İnternet erişimi gerekmez (tüm bağımlılıklar `third_party/`de, [VENDOR.md](VENDOR.md)).
 
@@ -36,5 +39,5 @@ README_{WINDOWS,LINUX}.txt
 - [ ] Zip'ten çıkan demo çalışıyor + `/v1/stats` JSON dönüyor (B-052/B-061)
 
 ## Windows notları
-- `maltcp` varsayılan kapalı; `sys/time.h` vb. için `third_party/compat/` shim.
-- MinGW cross-compile smoke: `./scripts/check_cross_mingw.sh` (Fedora `mingw64-gcc` paketi ile) — Windows makinesi olmadan portability regresyonu yakalar.
+- `maltcp` varsayılan kapalı; `sys/time.h` vb. için `third_party/compat/` shim (⛔ B-004 bloklu: MinGW C++ derleyicisi için `sudo dnf install mingw64-gcc-c++ mingw64-libstdc++`).
+- MinGW cross-compile smoke: `./scripts/check_cross_mingw.sh` (Fedora `mingw64-gcc-c++` paketi ile) — Windows makinesi olmadan portability regresyonu yakalar.

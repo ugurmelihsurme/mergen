@@ -29,3 +29,15 @@ target_include_directories(mo_unit_tests PRIVATE
 )
 
 add_test(NAME mo_unit_tests COMMAND mo_unit_tests)
+
+# Records consistency: BACKLOG/REQUIREMENTS bookkeeping is re-counted by
+# scripts/check_tracking.sh. A stale count, a phase header that disagrees with
+# its items, a DONE without evidence or an open item without a next step all
+# break the build's test run — records rot is a test failure, not an opinion.
+find_program(BASH_PROGRAM bash)
+if(BASH_PROGRAM)
+    add_test(NAME tracking
+             COMMAND "${BASH_PROGRAM}" "${CMAKE_SOURCE_DIR}/scripts/check_tracking.sh" "${CMAKE_SOURCE_DIR}")
+else()
+    message(STATUS "bash not found: BACKLOG consistency check (tracking) skipped")
+endif()
