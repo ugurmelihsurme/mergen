@@ -1,0 +1,15 @@
+# mo-stall.service / mo-stall.timer — the one-hour rule enforced by the clock,
+# even when nobody is at the terminal. USER-level units: `systemctl --user`,
+# no sudo needed.
+#
+# Install (once, from a shell):
+#   sed "s|@ROOT@|/home/USER/projects/mo_dds_app|g" \
+#       scripts/systemd/mo-stall.{service,timer} \
+#       > ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now mo-stall.timer
+#
+# The service never edits the plan: it runs `watchdog.sh --once`, which polls
+# `stall_check.sh` and, on a stale hour, logs to .mo/stall_alerts.log and
+# prints the replan procedure (AGENTS.md). Deciding what to change is a
+# judgement call; a script that rewrites the plan unattended is how plans rot.

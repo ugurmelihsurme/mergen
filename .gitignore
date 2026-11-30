@@ -85,3 +85,7 @@ CMakeLists.txt.user*
 .vs/
 *.swp
 *~
+
+# Local-only continuation state (stall_check attempt notes). Never evidence:
+# progress evidence lives in git history, not in untracked files.
+.mo/

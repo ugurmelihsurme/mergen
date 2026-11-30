@@ -1,0 +1,10 @@
+[Unit]
+Description=Hourly stall-check for mo_dds_app
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

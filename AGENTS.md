@@ -26,6 +26,31 @@ kanıt kapısı komutu. Yeni bir oturum bununla başlar; önceki konuşmaya ihti
 Sıradaki madde de aynı döngüyle başlar. Döngü, `verify.sh` yeşil ve kayıtlar tutarlı olduğu
 sürece **kullanıcıya sorulmadan** tekrarlanır.
 
+## Yeniden planlama (1 saat kuralı)
+
+Kural (kullanıcının): **bir saat içinde hiçbir madde tamamlanmadıysa kod yazmayı bırak,
+plana dön ve ilerlemeyi engelleyen unsurları çıkar.**
+
+- Saat **git'ten türetilir**, elle tutulmaz: `scripts/stall_check.sh`, BACKLOG.md geçmişinde
+  `[x]` sayısını artıran son commit'i bulur (hangi madde, ne zaman) ve aradan geçen süreyi
+  ölçer. Ayrı durum dosyası yok → çürüyemez; git'te olmayan tamamlama, tamamlanmamıştır.
+- `resume.sh` bu saati her oturumun başında gösterir; `scripts/watchdog.sh`
+  (veya `scripts/systemd/` birimleri) kimse bakmasa da zamanlayarak yoklar.
+- `stall_check.sh` **rc=2** (TIKANMA) → **kod yazma**, sırayla:
+  1. raporu oku — engeller *sıradaki işe* göre yargılanır; "sırayı bekleyenler" bilgi,
+     eylem listesi değil;
+  2. `PLAN.md` **"Engeller ve yeniden planlama"** bölümüne bir satır yaz: tarih · süre ·
+     kök neden · karar;
+  3. engeli kaldır: madde böl/sıralama değişir, eksik madde eklenir veya bağımlılık
+     kırılır — sıra değiştiyse `bash scripts/advance_next.sh <B-XXX> "yeniden plan: …"`;
+  4. `bash scripts/verify.sh --quick` yeşil → döngüye dön.
+- Kök-neden kuralı: **`[x]` üretilmeyen commit bir planlama kusurudur.** Bir saatte
+  commit var ama tamamlama yoksa, o iş planlanmamıştı → önce madde yap, sonra sırala.
+  (İlk vaka B-016, 2026-11-22 — kural, saatin ilk tetiklenmesinden çıktı.)
+- Bu bir ctest testi **değildir** (bkz. `stall_check.sh` başlığı): geçen süre bir build
+  hatası değildir; rc=2 yalnızca "implement edenden plancuya geç" der. `check_tracking.sh`
+  mekanizmanın parçalarını (bu bölüm dâhil) var mı diye denetler, süreyi değil.
+
 ## Sormadan YAPILMAZ (dur, kullanıcıya tek net soru)
 Bunlar geri dönüşü pahalı veya dış dünyaya bağlı; "sormadan devam" bunları kapsamaz:
 - **root/sudo** gerektiren kurulum (ör. `mingw64-gcc-c++`, B-004)

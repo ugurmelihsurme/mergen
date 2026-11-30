@@ -56,12 +56,34 @@ fi
 dirty=$(git -C "$ROOT" status --porcelain 2>/dev/null | wc -l)
 head_commit=$(git -C "$ROOT" log --oneline -1 2>/dev/null || echo '(git yok)')
 
+# ------------------------------------------------------------- stall clock
+# The one-hour rule (AGENTS.md) must be visible where the work starts, not in a
+# wiki nobody opens. Derived from git by stall_check.sh --porcelain; never a
+# second hand-maintained counter.
+stall_line="    (ölçülemedi — git geçmişi okunamadı)"
+stall_stale=0
+if [ -x "$ROOT/scripts/stall_check.sh" ]; then
+    pout=$(bash "$ROOT/scripts/stall_check.sh" --porcelain 2>/dev/null)
+    prc=$?
+    age=$(printf '%s\n' "$pout" | sed -n 's/^AGE_S=//p')
+    last=$(printf '%s\n' "$pout" | sed -n 's/^LAST_DONE=//p')
+    blk=$(printf '%s\n' "$pout" | sed -n 's/^BLOCKERS=//p')
+    [ "${prc:-0}" -eq 2 ] && stall_stale=1
+    if [ -n "${age:-}" ]; then
+        stall_line="    son tamamlama: ${last:-?} · ${age}s önce · engel: ${blk:-0}"
+        if [ "$stall_stale" -eq 1 ]; then
+            stall_line="$stall_line"$'\n'"    ⛔ TIKANMA: eşik aşıldı → bash scripts/stall_check.sh, sonra AGENTS.md §Yeniden planlama"
+        fi
+    fi
+fi
+
 if [ "$porcelain" -eq 1 ]; then
     printf 'NEXT_ID=%s\n' "${next_id:-YOK}"
     printf 'PROGRESS=%s\n' "$progress"
     printf 'DIRTY=%s\n' "$dirty"
     printf 'HEAD=%s\n' "$head_commit"
     printf 'ITEM=%s\n' "$item"
+    printf 'STALL_STALE=%s\n' "$stall_stale"
     exit 0
 fi
 
@@ -70,6 +92,8 @@ cat <<EOF
 HEAD     : $head_commit
 Değişiklik: $dirty dosya $([ "$dirty" -eq 0 ] && echo '(temiz)' || echo '← önce bunları netleştir')
 İlerleme : $progress
+İlerleme saati:
+$stall_line
 
 === SIRADAKİ İŞ: ${next_id:-TANIMSIZ} ===
 ${item:-  BACKLOG.md'de madde bulunamadı — kayıt hatası, scripts/check_tracking.sh'a bak}
@@ -77,6 +101,8 @@ ${item:-  BACKLOG.md'de madde bulunamadı — kayıt hatası, scripts/check_trac
 === BUILD AĞAÇLARI ===
 $tree_report
 === NASIL İLERLENİR (AGENTS.md döngüsü) ===
+  0) ⏱ İlerleme saati yukarıda: TIKANMA varsa kod yazma → bash scripts/stall_check.sh
+     ve AGENTS.md §Yeniden planlama (1 saat kuralı)
   1) yukarıdaki maddenin 'sonraki:' alanını uygula (TDD: önce testi kırmızıya düşür)
   2) bash scripts/verify.sh          ← kanıt kapısı (kırmızıysa DONE yok)
   3) BACKLOG: maddeyi [x] + 'kanıt:' ile kapat; CHANGELOG + ilgili doküman

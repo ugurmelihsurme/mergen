@@ -169,7 +169,7 @@ mech_missing=""
 for f in AGENTS.md scripts/resume.sh scripts/advance_next.sh scripts/verify.sh; do
     [ -f "$ROOT/$f" ] || mech_missing="$mech_missing $f"
 done
-for s in resume advance_next verify; do
+for s in resume advance_next verify stall_check watchdog; do
     [ -x "$ROOT/scripts/$s.sh" ] || mech_missing="$mech_missing scripts/$s.sh(+x)"
 done
 if [ -n "$mech_missing" ]; then
@@ -177,7 +177,11 @@ if [ -n "$mech_missing" ]; then
 else
     grep -q 'scripts/resume.sh' "$ROOT/AGENTS.md" \
         || bad "AGENTS.md must point at scripts/resume.sh (the entry point)"
-    [ "$fail" -eq 0 ] && ok "continuation mechanism present (AGENTS.md + resume/advance_next/verify)"
+    grep -q 'Yeniden planlama' "$ROOT/AGENTS.md" \
+        || bad "AGENTS.md must document the replan procedure (one-hour rule)"
+    grep -qE '^## Engeller' "$ROOT/PLAN.md" \
+        || bad "PLAN.md must keep the 'Engeller ve yeniden planlama' section (stall reports are written there)"
+    [ "$fail" -eq 0 ] && ok "continuation mechanism present (AGENTS.md + resume/advance_next/verify/stall_check/watchdog)"
 fi
 
 # ------------------------------- REQUIREMENTS <-> BACKLOG status consistency

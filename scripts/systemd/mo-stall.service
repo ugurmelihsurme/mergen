@@ -1,0 +1,6 @@
+[Unit]
+Description=mo_dds_app hourly stall check (one-hour rule, AGENTS.md)
+
+[Service]
+Type=oneshot
+ExecStart=@ROOT@/scripts/watchdog.sh --once
