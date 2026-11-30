@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 2026-11-30 — 1 saat kuralının 2. tetiklenmesi: B-021 üç maddede bölündü
+- **Kök neden:** eski B-021 (core eşleme + Cyclone backend + 2 demo, boyut L) 1 saat
+  kuralına sığmıyordu; demolar yalnız `--backend zmq` kabullendiği için maddenin
+  tamamı bitmeden görülebilir ilerleme üretemezdi. Son tamamlama (B-016) ile 8 gün
+  (699051 sn) geçmiş, arada yalnız 2 süreç commit'i vardı.
+- **Karar:** B-021 → **B-021** smoke (vtable + opaque topic + 1 ham payload, S) →
+  **B-022** `maldds_core` eşleme + birim testleri (transport'tan bağımsız, M) →
+  **B-023** demolar `--backend cyclone` (M). REQ-FUNC-03 tamamlanma maddesi
+  B-023'e bağlandı; PLAN "Engeller" 2. satırı yazıldı; NEREDEYİZ sırası yeniden
+  numaralandı (12 açık madde). İlerleme 15/29 (52%).
+
 ## 2026-11-22 — 1 saat kuralı: git'ten türetilen ilerleme saati + yeniden planlama prosedürü
 - **`scripts/stall_check.sh`**: kullanıcı kuralını uygular — 1 saat içinde `[x]`
   yoksa rc=2 (plana dön). Saat **git'ten türetilir**: BACKLOG.md geçmişinde `[x]`

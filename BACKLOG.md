@@ -5,9 +5,9 @@
 
 ## 📍 NEREDEYİZ
 
-**SIRADAKİ İŞ: B-021** — Cyclone backend: `maldds/backend_cyclone.c` (Topic = elle tanımlı opaque `octet sequence`, idlc yok) + `maldds_core` MAL başlık/gövde eşlemesi; kabul: B-013/B-014 demoları `--backend cyclone` ile aynı senaryoyu geçirir.
-*Gerekçe:* kütüphane artık derlemede (B-020 ✅, `libddsc.a` + `dds_create_participant` doğrulandı) ama policy'nin `cyclone` adı hâlâ **boş vaat** — backend yok. B-021 bitmeden B-043 (eşik kalibrasyonu) ölçüm yapamaz.
-*İlk adım:* `backend_ops` sözleşmesini (ZMQ'da kanıtlanmış) Cyclone üstüne uygula; MAL mesajını malbinary ile serileştirip tek bir DDS topic payload'ı olarak yayınla; çok-süreçli demo harness'i (broker/publisher/subscriber) korunur.
+**SIRADAKİ İŞ: B-021** — Cyclone backend **smoke**: `maldds/backend_cyclone.c` (vtable) + elle tanımlı opaque `octet sequence` Topic (idlc yok); bir ham payload publish→receive. Kabul: `test_backend_cyclone` (ctest, build-cyclone) yeşil + registry `cyclone`'u listeliyor.
+*Gerekçe (yeniden plan, 2026-11-30, 8 günlük tıkanma):* eski B-021, core eşleme + backend + 2 demoyu tek maddede (boyut L) taşıyordu — 1 saat kuralının kök nedeni. Artık üç maddedir: **B-021** smoke (en büyük bilinmeyen: vendored `libddsc.a` gerçekten veri değiştiriyor mu) → **B-022** `maldds_core` eşleme + birim testleri (transport'tan bağımsız) → **B-023** demolar `--backend cyclone` ile.
+*İlk adım (TDD):* `tests/test_backend_cyclone.cpp` — backend kayıtlı mı, ctx başlar mı, 16 B payload yayınla-al-byte-byte karşılaştır; önce kırmızı gör, sonra `backend_cyclone.c` yeşile getir.
 
 **Doğrulanmış taban (2026-11-22):** `mo_unit_tests` **38 test case / 317 assertion** + encoding roundtrip + `tracking` + `vendor_complete` (`ctest` **4/4**) · **taze clone'dan** zmq ve cyclone ağaçları configure+build+ctest rc=0 · `scripts/check_logging.sh` rc=0 (12 JSONL kayıt, duplicate-key yok; UDP syslog collector'a 4 RFC 5424 kayıt) · `mo_router_probe` 6/6 senaryo + red yolu rc=3 · **Cyclone 0.10.5 in-tree derleniyor** (`lib/libddsc.a`, `T dds_create_participant`, 0 hata) · varsayılan ağaç etkilenmiyor · working tree temiz.
 
@@ -15,20 +15,22 @@
 
 | Sıra | ID | Bağımlılık | Boyut | Risk / not |
 |---|---|---|---|---|
-| 1 | [B-021](#b-021) | — (B-020 ✅) | **L** | en yüksek: MAL↔DDS eşleme ilk kez yazılıyor |
-| 2 | [B-042](#b-042) | — (bugün başlanabilir) | M | gerçek sayaç `mal_ctx` tarafında, vtable'da değil |
-| 3 | [B-043](#b-043) | **B-021 + B-030** | M | bugün ölçülemez: tek transport derlemede |
-| 4 | [B-030](#b-030) | B-020 deseni ✅ | **XL** | en ağır vendor (fastcdr + foonathan_memory) |
-| 5 | [B-031](#b-031) | B-030 | M | C++→C wrapper |
-| 6 | [B-051](#b-051) | B-042 | L | arayüz dondurma işi; erken yapılırsa yeniden kırılır |
-| 7 | [B-052](#b-052) | B-051 | M | cpp-httplib vendor (tek header) |
-| 8 | [B-061](#b-061) | B-051 | M | `find_package(moMalDDS)` paketleme |
-| 9 | [B-062](#b-062) | B-061 | S | clean-checkout offline doğrulama |
-| 10 | [B-063](#b-063) | B-061 | S | lisans derleme |
+| 1 | [B-021](#b-021) | — (B-020 ✅) | S | smoke: vendored `libddsc.a` ilk kez veri değiştiriyor mu |
+| 2 | [B-022](#b-022) | — | M | en yüksek risk: MAL↔DDS eşleme ilk kez yazılıyor (transport'tan bağımsız) |
+| 3 | [B-023](#b-023) | B-021 + B-022 | M | B-013/B-014 senaryoları `--backend cyclone` ile |
+| 4 | [B-042](#b-042) | — (bugün başlanabilir) | M | gerçek sayaç `mal_ctx` tarafında, vtable'da değil |
+| 5 | [B-043](#b-043) | **B-023 + B-030** | M | bugün ölçülemez: tek transport derlemede |
+| 6 | [B-030](#b-030) | B-020 deseni ✅ | **XL** | en ağır vendor (fastcdr + foonathan_memory) |
+| 7 | [B-031](#b-031) | B-030 | M | C++→C wrapper |
+| 8 | [B-051](#b-051) | B-042 | L | arayüz dondurma işi; erken yapılırsa yeniden kırılır |
+| 9 | [B-052](#b-052) | B-051 | M | cpp-httplib vendor (tek header) |
+| 10 | [B-061](#b-061) | B-051 | M | `find_package(moMalDDS)` paketleme |
+| 11 | [B-062](#b-062) | B-061 | S | clean-checkout offline doğrulama |
+| 12 | [B-063](#b-063) | B-061 | S | lisans derleme |
 | ⛔ | [B-004](#b-004) | **root kurulum sizde** | S | tek paket: `mingw64-gcc-c++` |
 | — | [B-006](#b-006) | — | S | düşük: dosya ya derlenir ya kapsam dışı ilan edilir |
 
-## İlerleme: 15/27 → **56%** (Faz0 5/7 · Faz1 7/7 · Gözlem 1/1 · Faz2a 1/2 · Faz2b 0/2 · Faz2c 1/3 · Faz3 0/5) · 1 BLOCKED (B-004)
+## İlerleme: 15/29 → **52%** (Faz0 5/7 · Faz1 7/7 · Gözlem 1/1 · Faz2a 1/4 · Faz2b 0/2 · Faz2c 1/3 · Faz3 0/5) · 1 BLOCKED (B-004)
 
 Skor = tamamlanan madde / toplam madde. Her `[x]` kanıt, her açık madde `sonraki:` taşır (ikisi de `check_tracking.sh` tarafından denetlenir). Son güncelleme: 2026-11-22.
 
@@ -53,9 +55,11 @@ Skor = tamamlanan madde / toplam madde. Her `[x]` kanıt, her açık madde `sonr
 ## Gözlemlenebilirlik (talep: sağlam loglama + SIEM)  [1/1]
 - <a id="b-070"></a>- [x] **B-070** Yapısal loglama: saf C API (`mo_log.h`) + wire-format katmanı + spdlog adapter; JSON ve RFC 5424 UDP/TCP sink'leri; env konfig; birim testler + canlı doğrulama → REQ-LOG-01 · *kanıt: `ctest` → 25 test / 211 assertion PASS (JSON şeması, kaçışlar, **rezerv-anahtar regresyonu**, RFC 5424 PRI/NIL/SD). `scripts/check_logging.sh` arka arkaya 2 koşuda rc=0: 12 JSONL kayıt "no duplicate keys" + UDP collector'a 4 kayıt `[mo@32473]` teslim. Doküman: [docs/MO_LOG.md](docs/MO_LOG.md). Komutlar: `cmake --build build-zmq && ctest && bash scripts/check_logging.sh`, 2026-11-22*
 
-## Faz 2a — Cyclone backend  [1/2]
+## Faz 2a — Cyclone backend  [1/4]
 - <a id="b-020"></a>- [x] **B-020** cyclonedds kaynağı vendor + derleme → REQ-VEND-01 · *kanıt:* `third_party/cyclonedds/` = **0.10.5** tag archive (sha256 `ec3ec898…821848`, 15 MB / 1033 dosya, `UPSTREAM.md`: orijin/budama listesi/derleme bayrakları; **hiçbir vendor dosyası düzenlenmedi**). Entegrasyon kök `CMakeLists.txt`'te `MO_TRANSPORT_DDS_CYCLONE` (varsayılan OFF, dizin-kapsamlı normal değişkenler → CMP0077, CACHE zehirlenmez): `BUILD_IDLC/DDSPERF/TESTING/EXAMPLES/DOCS=OFF`, `ENABLE_SECURITY=OFF`, `ENABLE_LTO=OFF`, `WERROR=OFF`, `CMAKE_SKIP_INSTALL_RULES=ON`. **Doğrulama:** `cmake --preset linux-x64-cyclone` rc=0, build rc=0, **0 `error:`** → `build/linux-x64-cyclone/lib/libddsc.a` (2.2 MB), `nm` → `T dds_create_participant`; ctest **4/4** (vendor testleri sızmadı: `ctest -N` yalnız bizim 4 testimiz); **taze clone**'dan `-DMO_TRANSPORT_DDS_CYCLONE=ON` configure+build+ctest rc=0 (`lib/libddsc.a` 2.2 MB); `cmake --install` → prefix'te tek bir `dds` dosyası yok; varsayılan + zmq ağaçlarında `cyclonedds` referansı **yok** (reconfigure rc=0). Süre ~75 sn. **Karar:** idlc/Java codegen kullanılmayacak — DDS Topic'i elle tanımlı opaque `octet sequence` (B-021'de bağlayıcı). 2026-11-22*
-- <a id="b-021"></a>- [ ] **B-021** `maldds_core` (message→payload mapping) + Cyclone backend; pubsub/invoke geçer → REQ-FUNC-03 · *sonraki:* `maldds/backend_cyclone.c` — Topic'i elle tanımlı opaque `octet sequence` olarak aç (idlc yok), MAL başlık+gövdeyi DDS payload'ına sar; kabul: B-013/B-014 demoları `--backend cyclone` ile aynı senaryoyu geçirir · bağımlılık: B-020
+- <a id="b-021"></a>- [ ] **B-021** Cyclone backend **smoke**: `maldds/backend_cyclone.c` (vtable) + opaque `octet sequence` Topic (idlc yok); bir ham payload publish→receive → REQ-FUNC-03 (parça) · *sonraki:* TDD — önce `tests/test_backend_cyclone.cpp` kırmızı (registry'de `cyclone` var, ctx başlar, 16 B payload yayınla→al→byte byte karşılaştır, `test_hygiene`'e uygun `std::string` kıyası); sonra `maldds/backend_cyclone.c` + registry kaydı (cyclone'siz ağaçta derlenmemeli — CMake koşulu) · kabul: `ctest` (build-cyclone) yeşil + registry `cyclone`'u listeliyor · bağımlılık: B-020
+- <a id="b-022"></a>- [ ] **B-022** `maldds_core` message→payload eşlemesi: MAL başlık+gövde → DDS payload; `malsplitbinary` ile chunk'lama; birim testleri (roundtrip, boyut sınırı) → REQ-FUNC-03 (parça) · *sonraki:* `maldds/mo_dds_core.[ch]` — encode/decode saf C fonksiyonları (transport bilmez), `tests/test_dds_core.cpp`; B-021'in payload sözleşmesini (magic + uzunluk + veri) temel alır · bağımlılık: B-021 (smoke önce, risk sırası)
+- <a id="b-023"></a>- [ ] **B-023** Pubsub (B-013) + invoke (B-014) demoları `--backend cyclone` ile aynı senaryoyu geçirir → REQ-FUNC-03 · *sonraki:* demoların backend seçimi `--backend cyclone`'u tanıyacak şekilde genişler (zmq yolu bozulmaz); DDS kendi discovery'siyle çalıştığı için `--map` gerekmez, `MO_DDS_DOMAIN` env'i domain'i taşır · kabul: B-013/B-014'ün kanıt çıktısı cyclone ile tekrarlanır · bağımlılık: B-021 + B-022
 
 ## Faz 2b — Fast DDS backend  [0/2]
 - <a id="b-030"></a>- [ ] **B-030** fastdds+fastcdr+foonathan_memory vendor + derleme → REQ-VEND-01 · *sonraki:* B-020'de oturttuğumuz vendor disiplinini tekrarla (3 kaynak, en ağırı); opsiyon `MO_TRANSPORT_DDS_FASTDDS` varsayılan OFF · bağımlılık: B-020 deseni (kod düzeyinde bağımsız)

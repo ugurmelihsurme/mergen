@@ -19,7 +19,7 @@ Durum kodları: ⏳ TODO · 🔨 IN_PROGRESS · ✅ DONE (kanıtıyla)
 | REQ-LOG-01 | Yapısal loglama: saf C API, JSON + RFC 5424 (UDP/TCP) sink, env konfig; şema birim testlerle kilitli, teslim canlı doğrulanmış; SIEM sorgusu adapter'dan bağımsız | 1+ | [B-070](BACKLOG.md#b-070) | ✅ |
 | REQ-TEST-01 | Birim test altyapısı: Catch2 vendor + `tests/` + ctest; saf mantık testleri her konfigürasyonda koşar; canlı transport davranışı demo'lar + kanıt scriptlerinde | 1 | [B-015](BACKLOG.md#b-015) | ✅ |
 | REQ-PROC-01 | Süreç: kanıt kapısı (`verify.sh`) + sormadan ilerleme (`resume`/`advance_next`) + 1 saatlik tıkanma yoklaması (git'ten türetilen saat) + yeniden planlama prosedürü | 1 | [B-016](BACKLOG.md#b-016) | ✅ |
-| REQ-FUNC-03 | Cyclone DDS backend: pubsub+invoke aynı demo üzerinden | 2a | [B-021](BACKLOG.md#b-021) | ⏳ |
+| REQ-FUNC-03 | Cyclone DDS backend: pubsub+invoke aynı demo üzerinden | 2a | [B-023](BACKLOG.md#b-023) (B-021/022 parçalar) | ⏳ |
 | REQ-FUNC-04 | Fast DDS backend (C wrapper): pubsub+invoke | 2b | [B-031](BACKLOG.md#b-031) | ⏳ |
 | REQ-FUNC-05 | Policy engine: boyut eşiği + tip kuralları + override + fallback (`config/mo_dds_router.json`) | 2c | [B-041](BACKLOG.md#b-041) | ✅ |
 | REQ-REP-01 | Raporlama: JSONL karar kayıtları + backend sağlık/stat JSON penceresi | 2c | [B-042](BACKLOG.md#b-042) | ⏳ |

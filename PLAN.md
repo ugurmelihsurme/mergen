@@ -20,14 +20,14 @@
 |---|---|---|---|---|
 | 0 | mal zinciri in-tree derlenir; encoding roundtrip; compat shim; opsiyon iskeleti | `testencoding` exit 0; MinGW smoke | 🔨 5/7 (B-004 ⛔, B-006 açık) | [B-000..006](BACKLOG.md#faz-0--temel-zincir--vendor-altyapısı) |
 | 1 | libzmq vendor, malzmq, `backend_ops.h` vtable, pubsub+invoke demoları, birim test altyapısı, sormadan-ilerleme + tıkanma yoklaması | 2 süreçli canlı demo | ✅ 7/7 | [B-010..016](BACKLOG.md#faz-1--zmq--backend-vtable) |
-| 2a | cyclonedds vendor, maldds_core + Cyclone backend | aynı demo DDS üzerinden | 🔨 1/2 (B-020 ✅, B-021 açık) | [B-020..021](BACKLOG.md#faz-2a--cyclone-backend) |
+| 2a | cyclonedds vendor, Cyclone backend smoke, maldds_core eşlemesi, demolar Cyclone'da | smoke ctest + aynı demo DDS üzerinden | 🔨 1/4 (B-020 ✅, B-021/022/023 açık) | [B-020..023](BACKLOG.md#faz-2a--cyclone-backend) |
 | 2b | fastdds vendor + C wrapper backend | aynı demo FastDDS üzerinden | ⏳ 0/2 | [B-030..031](BACKLOG.md#faz-2b--fast-dds-backend) |
 | 2c | Policy engine + fallback + JSONL/JSON raporlama + benchmark | büyük/küçük mesaj otomatik yönlenir, JSONL kanıtı | 🔨 1/3 (B-041 ✅, B-042/043 açık) | [B-041..043](BACKLOG.md#faz-2c--policy--raporlama) |
 | 3 | Facade C API, REST JSON (NiFi uyumlu), deploy paketleri | clean-checkout offline build + paket demosu | ⏳ 0/5 | [B-051..063](BACKLOG.md#faz-3--api--deploy) |
 
 Ek: [Gözlemlenebilirlik](BACKLOG.md#gözlemlenebilirlik-talep-sağlam-loglama--siem) (B-070 loglama, B-015 kapsamında test altyapısı) ✅ tamamlandı.
 
-**Sonraki iş: B-021** (Cyclone backend, `maldds/backend_cyclone.c`) — gerekçe ve kabul kriteri [BACKLOG.md](BACKLOG.md) "📍 NEREDEYİZ" bölümünde; kütüphane tarafı B-020 ile derlemede (`libddsc.a`).
+**Sonraki iş: B-021** (Cyclone backend **smoke**, `maldds/backend_cyclone.c`) — 2026-11-30 yeniden planda eski B-021 üç maddede bölündü (B-021 smoke → B-022 core eşleme → B-023 demolar); gerekçe ve kabul kriteri [BACKLOG.md](BACKLOG.md) "📍 NEREDEYİZ" bölümünde.
 
 ## Engeller ve yeniden planlama
 > 1 saat kuralı tetiklenince (`scripts/stall_check.sh` rc=2) buraya **bir satır** yazılır:
@@ -37,6 +37,7 @@ Ek: [Gözlemlenebilirlik](BACKLOG.md#gözlemlenebilirlik-talep-sağlam-loglama--
 | Tarih | Süre | Kök neden | Karar |
 |---|---|---|---|
 | 2026-11-22 | 2s51d (B-020'dan bu yana) | Son saatlerde 3 commit üretildi (sormadan-ilerleme mekanizması + test_hygiene guard) ama **hiçbir `[x]` yok** — iş planlanmamıştı, saat onu görmedi | İş madde olarak geriye dönük eklendi ve kanıtıyla kapatıldı ([B-016](BACKLOG.md#b-016)); kural "commit'siz `[x]` = planlama kusuru" AGENTS.md'ye alındı; **B-021'e dönüldü** (bağımlılığı B-020 ✅, guard'lar yeşil — başka engel yok) |
+| 2026-11-30 | 8g (699051 sn, B-016'dan bu yana) | Eski B-021, 1 saat kuralına sığmayacak boyuttaydı: core eşleme + backend + 2 demo tek madde (L), üstüne demolar yalnız `--backend zmq` kabullediği için maddenin tamamı bitmeden görülebilir ilerleme üretemezdi; mekanizma kurulduktan sonra çalışma durdu | B-021 üç maddede bölündü: **B-021** smoke (vendored kütüphane gerçekten veri değiştiriyor mu — en büyük bilinmeyen, S) → **B-022** `maldds_core` eşleme + birim testleri (transport'tan bağımsız, M) → **B-023** demolar `--backend cyclone` ile (M); REQ-FUNC-03 artık tamamlanma maddesi B-023'e bağlandı |
 
 
 ## Kararlar (kilitli)
