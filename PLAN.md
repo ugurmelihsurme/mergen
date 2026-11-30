@@ -19,7 +19,7 @@
 | Faz | Çıktı | Doğrulama | Durum | Backlog |
 |---|---|---|---|---|
 | 0 | mal zinciri in-tree derlenir; encoding roundtrip; compat shim; opsiyon iskeleti | `testencoding` exit 0; MinGW smoke | 🔨 5/7 (B-004 ⛔, B-006 açık) | [B-000..006](BACKLOG.md#faz-0--temel-zincir--vendor-altyapısı) |
-| 1 | libzmq vendor, malzmq, `backend_ops.h` vtable, pubsub+invoke demoları, birim test altyapısı | 2 süreçli canlı demo | ✅ 6/6 | [B-010..015](BACKLOG.md#faz-1--zmq--backend-vtable) |
+| 1 | libzmq vendor, malzmq, `backend_ops.h` vtable, pubsub+invoke demoları, birim test altyapısı, sormadan-ilerleme + tıkanma yoklaması | 2 süreçli canlı demo | ✅ 7/7 | [B-010..016](BACKLOG.md#faz-1--zmq--backend-vtable) |
 | 2a | cyclonedds vendor, maldds_core + Cyclone backend | aynı demo DDS üzerinden | 🔨 1/2 (B-020 ✅, B-021 açık) | [B-020..021](BACKLOG.md#faz-2a--cyclone-backend) |
 | 2b | fastdds vendor + C wrapper backend | aynı demo FastDDS üzerinden | ⏳ 0/2 | [B-030..031](BACKLOG.md#faz-2b--fast-dds-backend) |
 | 2c | Policy engine + fallback + JSONL/JSON raporlama + benchmark | büyük/küçük mesaj otomatik yönlenir, JSONL kanıtı | 🔨 1/3 (B-041 ✅, B-042/043 açık) | [B-041..043](BACKLOG.md#faz-2c--policy--raporlama) |
@@ -28,6 +28,16 @@
 Ek: [Gözlemlenebilirlik](BACKLOG.md#gözlemlenebilirlik-talep-sağlam-loglama--siem) (B-070 loglama, B-015 kapsamında test altyapısı) ✅ tamamlandı.
 
 **Sonraki iş: B-021** (Cyclone backend, `maldds/backend_cyclone.c`) — gerekçe ve kabul kriteri [BACKLOG.md](BACKLOG.md) "📍 NEREDEYİZ" bölümünde; kütüphane tarafı B-020 ile derlemede (`libddsc.a`).
+
+## Engeller ve yeniden planlama
+> 1 saat kuralı tetiklenince (`scripts/stall_check.sh` rc=2) buraya **bir satır** yazılır:
+> tarih · süre · kök neden · karar. Prosedür: [AGENTS.md](AGENTS.md) §"Yeniden planlama".
+> Boş bölüm = saatin hiç tetiklenmediği (veya tetiklendiyse kayıt eksik — `tracking` bunu kırmızı yapar).
+
+| Tarih | Süre | Kök neden | Karar |
+|---|---|---|---|
+| 2026-11-22 | 2s51d (B-020'dan bu yana) | Son saatlerde 3 commit üretildi (sormadan-ilerleme mekanizması + test_hygiene guard) ama **hiçbir `[x]` yok** — iş planlanmamıştı, saat onu görmedi | İş madde olarak geriye dönük eklendi ve kanıtıyla kapatıldı ([B-016](BACKLOG.md#b-016)); kural "commit'siz `[x]` = planlama kusuru" AGENTS.md'ye alındı; **B-021'e dönüldü** (bağımlılığı B-020 ✅, guard'lar yeşil — başka engel yok) |
+
 
 ## Kararlar (kilitli)
 1. Cyclone-first sıralama (C API, saf C çekirdeğe uyum); FastDDS büyük mesaj için ikinci backend.

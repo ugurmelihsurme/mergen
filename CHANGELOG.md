@@ -1,5 +1,31 @@
 # CHANGELOG
 
+## 2026-11-22 — 1 saat kuralı: git'ten türetilen ilerleme saati + yeniden planlama prosedürü
+- **`scripts/stall_check.sh`**: kullanıcı kuralını uygular — 1 saat içinde `[x]`
+  yoksa rc=2 (plana dön). Saat **git'ten türetilir**: BACKLOG.md geçmişinde `[x]`
+  sayısını artıran son commit = son tamamlama (madde + zaman). Durum dosyası yok →
+  çürüyemez; git'te olmayan tamamlama tamamlanmamıştır. Rapor engelleri *sıradaki
+  işe* göre yargılar (sırayı bekleyen bağımlılıklar bilgi olarak ayrılır),
+  guard kırmızısını ve **geri-alma**yı (tamamlanmış maddenin tekrar açılması) yakalar.
+  ctest'e **girmeden bilinçli**: geçen süre bir build hatası değildir.
+  `--note` ile deneme izi `.mo/attempts.log`'a (gitignored; kanıt git'tedir).
+- **`scripts/watchdog.sh`** (+ `scripts/systemd/` user birimleri): saat kimse
+  bakmasa da işler; tıkanmada `.mo/stall_alerts.log` + yeniden planlama komutu.
+  Planı **değiştirmeyi reddeder** — karar, script'in işi değil.
+- **`resume.sh`** artık ilerleme saatini her oturumun başında gösterir;
+  **`check_tracking.sh`** AGENTS §"Yeniden planlama" ve PLAN §"Engeller" bölümlerinin
+  varlığını mekanizmanın parçası olarak denetler (mutasyon: bölümleri sil → FAIL).
+- **Kuralın ilk tetiklenmesi, ilk dersini üretti:** saate göre 2s51d'dır `[x]` yoktu,
+  çünkü son commit'ler (mekanizma + test_hygiene) **planlanmamış iş**ti. Prosedür
+  uygulandı: kök neden PLAN.md "Engeller"e yazıldı, iş B-016 olarak kanıtıyla kapatıldı
+  (geriye dönük — madde işten sonra yazıldı; bu, saatin çalıştığının kanıtı),
+  ve yeni kural: **commit'siz `[x]` = planlama kusuru**. İlerleme 15/27 → %56.
+- **Doğrulama:** `stall_check.sh` limit=1 → rc=2 (süre engeli + B-004 ⛔), limit büyük
+  → rc=0; regresyon geçici klonla yakalandı; git'siz dizin rc=1; `advance_next` 4 yol
+  rc=1/1/2/0; guard'ların kırmızısı rapora sızıyor; `check_tracking.sh` önce KIRMIZI
+  (bölümler yok) → eklenince YEŞİL (TDD).
+
+
 ## 2026-11-22 — Sormadan ilerleme mekanizması (AGENTS.md + resume/advance_next/verify) ve ölçülen bir test hatası
 - **Mekanizma:** `AGENTS.md` (onay beklemeden çalışma protokolü, sınırlarıyla) + üç script:
   `scripts/resume.sh` (tek giriş noktası: git durumu, **SIRADAKİ İŞ** + kabul kriteri + bağımlılık,
