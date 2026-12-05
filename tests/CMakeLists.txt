@@ -30,6 +30,13 @@ target_include_directories(mo_unit_tests PRIVATE
 
 add_test(NAME mo_unit_tests COMMAND mo_unit_tests)
 
+# B-021 smoke: real in-process DDS round-trip; only exists when the Cyclone
+# backend is compiled in (the file needs the mo_dds lib + ddsc).
+if(MO_TRANSPORT_DDS_CYCLONE)
+    target_sources(mo_unit_tests PRIVATE test_backend_cyclone.cpp)
+    target_link_libraries(mo_unit_tests PRIVATE mo_dds)
+endif()
+
 # Records consistency: BACKLOG/REQUIREMENTS bookkeeping is re-counted by
 # scripts/check_tracking.sh. A stale count, a phase header that disagrees with
 # its items, a DONE without evidence or an open item without a next step all

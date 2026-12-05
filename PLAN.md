@@ -20,14 +20,14 @@
 |---|---|---|---|---|
 | 0 | mal zinciri in-tree derlenir; encoding roundtrip; compat shim; opsiyon iskeleti | `testencoding` exit 0; MinGW smoke | 🔨 5/7 (B-004 ⛔, B-006 açık) | [B-000..006](BACKLOG.md#faz-0--temel-zincir--vendor-altyapısı) |
 | 1 | libzmq vendor, malzmq, `backend_ops.h` vtable, pubsub+invoke demoları, birim test altyapısı, sormadan-ilerleme + tıkanma yoklaması | 2 süreçli canlı demo | ✅ 7/7 | [B-010..016](BACKLOG.md#faz-1--zmq--backend-vtable) |
-| 2a | cyclonedds vendor, Cyclone backend smoke, maldds_core eşlemesi, demolar Cyclone'da | smoke ctest + aynı demo DDS üzerinden | 🔨 1/4 (B-020 ✅, B-021/022/023 açık) | [B-020..023](BACKLOG.md#faz-2a--cyclone-backend) |
+| 2a | cyclonedds vendor, Cyclone backend smoke, maldds_core eşlemesi, demolar Cyclone'da | smoke ctest + aynı demo DDS üzerinden | 🔨 2/4 (B-020/B-021 ✅, B-022/023 açık) | [B-020..023](BACKLOG.md#faz-2a--cyclone-backend) |
 | 2b | fastdds vendor + C wrapper backend | aynı demo FastDDS üzerinden | ⏳ 0/2 | [B-030..031](BACKLOG.md#faz-2b--fast-dds-backend) |
 | 2c | Policy engine + fallback + JSONL/JSON raporlama + benchmark | büyük/küçük mesaj otomatik yönlenir, JSONL kanıtı | 🔨 1/3 (B-041 ✅, B-042/043 açık) | [B-041..043](BACKLOG.md#faz-2c--policy--raporlama) |
 | 3 | Facade C API, REST JSON (NiFi uyumlu), deploy paketleri | clean-checkout offline build + paket demosu | ⏳ 0/5 | [B-051..063](BACKLOG.md#faz-3--api--deploy) |
 
 Ek: [Gözlemlenebilirlik](BACKLOG.md#gözlemlenebilirlik-talep-sağlam-loglama--siem) (B-070 loglama, B-015 kapsamında test altyapısı) ✅ tamamlandı.
 
-**Sonraki iş: B-021** (Cyclone backend **smoke**, `maldds/backend_cyclone.c`) — 2026-11-30 yeniden planda eski B-021 üç maddede bölündü (B-021 smoke → B-022 core eşleme → B-023 demolar); gerekçe ve kabul kriteri [BACKLOG.md](BACKLOG.md) "📍 NEREDEYİZ" bölümünde.
+**Sonraki iş: B-022** (`maldds_core` eşleme — codec B-021 ile indi; kalan: `malsplitbinary` chunk'lama + `tests/test_dds_core.cpp`) — B-021 smoke ✅ 2026-12-05; gerekçe ve kabul kriteri [BACKLOG.md](BACKLOG.md) "📍 NEREDEYİZ" bölümünde.
 
 ## Engeller ve yeniden planlama
 > 1 saat kuralı tetiklenince (`scripts/stall_check.sh` rc=2) buraya **bir satır** yazılır:
@@ -46,3 +46,4 @@ Ek: [Gözlemlenebilirlik](BACKLOG.md#gözlemlenebilirlik-talep-sağlam-loglama--
 3. Raporlama JSONL akış + pencereli stats JSON; REST sonra aynı şemayı sunar.
 4. Dağıtım: `deploy/<platform>/` self-contained; tüketici `find_package(moMalDDS)` veya drop-in.
 5. CNES kodu mümkün olduğunca az değiştirilir; yapısal değişiklikler gerekçeli ve commit'te notlu.
+6. DDS topic descriptor: build pipeline'ında codegen **çalıştırılmaz**; `maldds/gen/mo_payload.[ch]` vendored idlc 0.10.5 ile **bir kez** üretilip birinci-parti kaynak olarak commit'lenir — 0.10.5 C API'si `dds_create_topic` için IDL'den üretilmiş `dds_topic_descriptor_t` ister, elle descriptor yazılamaz. B-020'ın "elle tanımlı opaque `octet sequence`" kararı böyle refinlandı; Java bağımlılığı ve ikinci serileştirme katmanı hâlâ yok. Yeniden üretme komutu + deterministiklik: [maldds/gen/README.md](maldds/gen/README.md). (Uygulama 2026-11-30, kayıt 2026-12-05.)

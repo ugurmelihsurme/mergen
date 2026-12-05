@@ -89,3 +89,6 @@ CMakeLists.txt.user*
 # Local-only continuation state (stall_check attempt notes). Never evidence:
 # progress evidence lives in git history, not in untracked files.
 .mo/
+
+# scratch tree for the one-shot idlc run (B-021); not part of any preset
+build-idlc/

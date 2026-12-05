@@ -36,3 +36,19 @@ if(MO_TRANSPORT_ZMQ)
     target_compile_definitions(mo_dds PUBLIC MO_HAVE_ZMQ)
     target_link_libraries(mo_dds PUBLIC malzmq)
 endif()
+
+# Cyclone DDS backend (B-021). The codec (mo_dds_core) is transport-agnostic
+# but lives here because it is the only consumer of the mal binary layer in
+# this target; the generated MoDDS_Payload type is committed (gen/README.md).
+if(MO_TRANSPORT_DDS_CYCLONE)
+    target_sources(mo_dds PRIVATE
+        mo_dds_core.c
+        backend_cyclone.c
+        gen/mo_payload.c
+    )
+    target_include_directories(mo_dds PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}   # "gen/mo_payload.h"
+    )
+    target_compile_definitions(mo_dds PUBLIC MO_HAVE_CYCLONE)
+    target_link_libraries(mo_dds PUBLIC ddsc malbinary)
+endif()

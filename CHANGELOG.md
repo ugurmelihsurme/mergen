@@ -1,5 +1,32 @@
 # CHANGELOG
 
+## 2026-12-05 — B-021 ✅: Cyclone backend smoke — vendored `libddsc` ilk kez gerçek veri taşıdı
+- **`maldds/backend_cyclone.c`** (vtable: create/start/stop/destroy/mal_ctx) + registry
+  kaydı `MO_HAVE_CYCLONE` kapısında (cyclone'siz ağaçta derlenmiyor — CMake koşulu).
+  Topic: opaque `octet sequence`; descriptor bir seferlik idlc artifact'i
+  (`idl/mo_payload.idl` → `maldds/gen/mo_payload.[ch]`; build codegen çalıştırmaz —
+  PLAN Kararlar #6, `maldds/gen/README.md`).
+- **Codec v1 zarfı** `maldds/mo_dds_core.[ch]`: "MODS" + sürüm baytı + malbinary
+  başlık+gövde; yok-sayılan string'ler boş kodlanır (malbinary encoder NULL'da
+  `strlen`'e düşüyor). Backend publish→receive yolu bu zarf üzerinden uçtan uca
+  doğrulandı → B-022'nin codec kısmı fiilen indi (kalan: chunk'lama + `test_dds_core.cpp`).
+- **Kök-neden — Cyclone 0.10.5 loan semantiği:** NULL tamponla `dds_take` sample'ı
+  **reader-loan**'dır (reader'da önbelleklenir, `rd->m_loan`); `dds_sample_free` ile
+  free etmek `dds_reader_delete`'te double-free yapıyordu (`free(): invalid pointer`;
+  GDB: `dds_reader_delete → sertype_default_free_samples → malloc_printerr`).
+  Düzeltme: `dds_return_loan`. **Kural:** NULL tampon `dds_take` sample'ı asla
+  kendimiz free edilmez — loan geri verilir.
+- **Gerçek temizlik geri kondu:** `dds_delete(participant)` + `dds_delete_qos`;
+  reader endpoint destroy'da siliniyor. Topic **kasıtlı silinmez** —
+  `dds_create_topic` ad+participant aramasıdır; topic+type+writer participant ile
+  geri kazanılır.
+- **Kanıt:** `test_backend_cyclone` 2 case / 30 assertion `[cyclone]` PASS; tam
+  takım 40 case / 347 assertion; `ctest` (build-cyclone) 5/5; `scripts/verify.sh`
+  YEŞİL rc=0 (plain/zmq/cyclone matrisi + canlı log). İşaretçi B-022'ye taşındı.
+- **CNES header düzeltmesi (PLAN Kararlar #5 — minimal, burada notlu):**
+  `mal_endpoint.h` / `mal_poller.h`'daki `extern "C" {%` yazım hatası giderildi;
+  C++ tüketicisi için header'lar derlenemez durumdaydı.
+
 ## 2026-11-30 — 1 saat kuralının 2. tetiklenmesi: B-021 üç maddede bölündü
 - **Kök neden:** eski B-021 (core eşleme + Cyclone backend + 2 demo, boyut L) 1 saat
   kuralına sığmıyordu; demolar yalnız `--backend zmq` kabullendiği için maddenin

@@ -18,11 +18,14 @@
         CNES çekirdek: malutil → malattributes → mal → malbinary
 ```
 
-**Faz 2a durumu (2026-11-22):** Cyclone 0.10.5 vendor + in-tree derleme **hazır** (B-020 ✅,
-`MO_TRANSPORT_DDS_CYCLONE=ON` → `libddsc.a`); `maldds_cyclone` kutusu **henüz yazılmadı**
-(B-021). Topic tasarımı karara bağlandı: **elle tanımlı opaque `octet sequence`** — MAL
-başlık+gövde malbinary ile zaten serileşiyor, DDS-XTypes/idlc codegen kullanılmıyor (Java
-bağımlılığı ve ikinci serileştirme katmanı yok). Ayrıntı:
+**Faz 2a durumu (2026-12-05):** Cyclone backend **veri taşıyor** (B-021 ✅):
+`maldds/backend_cyclone.c` vtable'ı registry'de (`MO_TRANSPORT_DDS_CYCLONE=ON` →
+`libddsc.a`). Topic opaque `octet sequence`; descriptor bir seferlik idlc artifact'i
+(`maldds/gen/` — build codegen çalıştırmaz, PLAN Kararlar #6). MAL başlık+gövde
+`maldds/mo_dds_core.c` v1 zarfı ("MODS" + sürüm + malbinary) ile payload'a eşlenir;
+DDS-XTypes/Java bağımlılığı ve ikinci serileştirme katmanı yok. **Cyclone 0.10.5 kuralı:**
+NULL tampon `dds_take` sample'ı reader-loan'dır — `dds_return_loan` ile geri verilir,
+`dds_sample_free` asla (double-free; kanıt: CHANGELOG 2026-12-05). Ayrıntı:
 [third_party/cyclonedds/UPSTREAM.md](third_party/cyclonedds/UPSTREAM.md).
 
 ## Backend vtable (B-012 — `include/momaldds/backend_ops.h`, uygulandı)

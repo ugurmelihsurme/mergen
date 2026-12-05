@@ -1,0 +1,7 @@
+module MoDDS
+{
+  struct Payload
+  {
+    sequence<octet> data;
+  };
+};
