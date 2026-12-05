@@ -87,17 +87,24 @@ for line in log.strip().splitlines():
 last = None            # (sha, ts, newly done ids)
 regressions = []
 prev_newer = None
+prev_meta = None       # (sha, ts) of the NEWER commit in the current pair
 for sha, ts, ids in entries:                      # newest -> oldest
     if prev_newer is None:
         prev_newer = ids
+        prev_meta = (sha, ts)
         continue
     added, removed = prev_newer - ids, ids - prev_newer
     if added:
-        last = (sha, ts, sorted(added))
+        # The delta belongs to the NEWER commit, not this one: `added` = done
+        # in prev_meta but not in `ids`. Charging it to `sha` blamed the parent
+        # (off-by-one) — B-021's own completion commit was charged to the
+        # replan commit 5 days earlier, fabricating a false stall.
+        last = (prev_meta[0], prev_meta[1], sorted(added))
         break
     if removed:
         regressions.append((sha, ts, sorted(removed)))
     prev_newer = ids
+    prev_meta = (sha, ts)
 
 now = int(time.time())
 if last is None:

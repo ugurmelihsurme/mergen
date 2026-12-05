@@ -27,6 +27,21 @@
   `mal_endpoint.h` / `mal_poller.h`'daki `extern "C" {%` yazım hatası giderildi;
   C++ tüketicisi için header'lar derlenemez durumdaydı.
 
+## 2026-12-05 — fix(process): stall saati off-by-one — tamamlama ebeveyne yazılıyordu
+- **Hata:** `stall_check.sh` BACKLOG geçmişini yeni→eski yürürken iki commit arasındaki
+  `[x]` farkını **eski** commit'in sha/ts'sine yazıyordu; oysa farkı **yeni** commit
+  üretir. Sonuç: B-021'in kendi tamamlama commit'i (4e709ad) 5 gün önceki replan
+  commit'ine (7660cf4) yazıldı → yanlış TIKANMA (rc=2) + hayalet "çaba var, çıktı yok".
+  Geçmiş raporlarda da aynı hata vardı: madde ID'leri doğruydu (fark kümesi), zaman
+  damgası her zaman bir commit eskidi.
+- **Düzeltme:** `added` artık yeni commit'e (`prev_meta`) yazılıyor. `removed`
+  (geri-alma) yolu değişmedi — orada eski commit maddenin tamamlandığı yer ve rapor
+  metni ("…commit'inde tamamlanmış madde tekrar açık") buna göre.
+- **Kanıt:** düzeltme sonrası `stall_check.sh` → "Son tamamlama: B-021 … commit
+  4e709ad, 0s 9dk önce", TIKANMA: YOK rc=0. Geçici klon + `git revert 4e709ad`
+  → [geri-alma] B-021 yakalandı, atıf yine 4e709ad. Keşfi: B-021 kapanışı sırasında
+  `resume.sh` tamamlama commit'inden hemen sonra 5 günlük "tıkanma" gösterdi.
+
 ## 2026-11-30 — 1 saat kuralının 2. tetiklenmesi: B-021 üç maddede bölündü
 - **Kök neden:** eski B-021 (core eşleme + Cyclone backend + 2 demo, boyut L) 1 saat
   kuralına sığmıyordu; demolar yalnız `--backend zmq` kabullendiği için maddenin
