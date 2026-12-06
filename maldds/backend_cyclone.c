@@ -404,6 +404,17 @@ static int cy_create(mo_backend_t *self, const char *hostname, const char *port,
   if (!impl->qos) {
     goto fail;
   }
+  /* B-023: reliable + transient-local + keep-all. The CNES demo apps write
+   * their first message from initialize(), which can run before DDS discovery
+   * has matched the peer's reader; under the default best-effort/volatile QoS
+   * such a sample is silently dropped and the scenario stalls at the first
+   * hop. With these policies the writer retains samples until a matched
+   * reader acknowledges them, so delivery does not depend on discovery
+   * timing. KEEP_ALL is unbounded — fine at demo scale; revisit with a depth
+   * limit if production throughput ever needs it. */
+  dds_qset_reliability(impl->qos, DDS_RELIABILITY_RELIABLE, DDS_INFINITY);
+  dds_qset_durability(impl->qos, DDS_DURABILITY_TRANSIENT_LOCAL);
+  dds_qset_history(impl->qos, DDS_HISTORY_KEEP_ALL, 1);
   mal_ctx_set_binding(impl->mal_ctx, self, cy_create_uri,
                       cy_create_endpoint, cy_destroy_endpoint,
                       cy_create_poller, cy_destroy_poller,

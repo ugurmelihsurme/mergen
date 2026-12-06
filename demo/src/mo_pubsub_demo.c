@@ -3,10 +3,14 @@
  * (broker + publisher + subscriber, testarea/testmonitor) running on a
  * transport selected at launch through the mo_backend_ops vtable (B-012).
  *
- * Roles run as separate processes against one ZMQ network:
+ * Roles run as separate processes against one transport network:
  *   mo_pubsub_demo --role broker    --backend zmq --host localhost --port 6666
  *   mo_pubsub_demo --role publisher --backend zmq --host localhost --port 6666
  *   mo_pubsub_demo --role subscriber --backend zmq --host localhost --port 6666
+ *
+ * Cyclone DDS tree (B-023): same scenario, no --map (DDS discovers peers);
+ * MO_DDS_DOMAIN picks the DDS domain (all three processes must agree):
+ *   MO_DDS_DOMAIN=42 mo_pubsub_demo --role broker --backend cyclone
  * Ctrl-C stops; backend stats are printed on exit.
  *
  * MIT — mo_dds_app
@@ -28,6 +32,7 @@
 #include "pubsub_app_mysubscriber.h"
 
 static mo_backend_t *g_backend;
+static volatile sig_atomic_t g_stop = 0;
 
 /* Actor globals referenced by the app (defined here; see pubsub_app.h). */
 mal_actor_t *publisher_actor = NULL;
@@ -114,24 +119,39 @@ int pubsub_app_create_broker(bool verbose, mal_ctx_t *mal_ctx,
 static void on_signal(int sig) {
   (void)sig;
   printf("\nmo_pubsub_demo: stopping...\n");
+  g_stop = 1;
   if (g_backend)
-    mo_backend_stop(g_backend); /* unblocks mo_backend_start (zloop) */
+    mo_backend_stop(g_backend); /* zmq: unblocks mo_backend_start (zloop) */
 }
 
 void pubsub_app_stop_transport(void) {
+  g_stop = 1;
   if (g_backend)
     mo_backend_stop(g_backend);
+}
+
+/* Any actor of this role still running? NULL-guarded: each role process only
+ * creates its own actor(s). Used by the post-start wait loop (B-023). */
+static bool any_actor_alive(void) {
+  return (publisher_actor && mal_actor_alive(publisher_actor)) ||
+         (subscriber_actor && mal_actor_alive(subscriber_actor)) ||
+         (broker_actor && mal_actor_alive(broker_actor));
 }
 
 static void usage(const char *argv0) {
   fprintf(stderr,
           "usage: %s --role broker|publisher|subscriber [options]\n"
-          "  --backend zmq        transport (default: first available)\n"
-          "  --host HOST          transport host (default: localhost)\n"
-          "  --port PORT          transport base port (default: 6666)\n"
-          "  --map URI=PORT       route messages for endpoint URI to PORT\n"
-          "                       (repeatable; enables multi-process runs:\n"
-          "                       every process must know every peer's port)\n",
+          "  --backend NAME       transport: zmq | cyclone (default: first\n"
+          "                       available)\n"
+          "  --host HOST          transport host (default: localhost; zmq)\n"
+          "  --port PORT          zmq: base port; cyclone: DDS domain fallback\n"
+          "                       (default: 6666)\n"
+          "  --map URI=PORT       zmq: route messages for endpoint URI to PORT\n"
+          "                       (repeatable; every process must know every\n"
+          "                       peer's port). cyclone: not needed — DDS\n"
+          "                       discovers peers by itself.\n"
+          "  cyclone: MO_DDS_DOMAIN env overrides the DDS domain, e.g.\n"
+          "  MO_DDS_DOMAIN=42 (all processes of one scenario must agree).\n",
           argv0);
 }
 
@@ -194,7 +214,9 @@ int main(int argc, char **argv) {
   mo_app_log_start("mo_pubsub_demo", role);
 
   mo_backend_registry_init();
-  default_backend = mo_backend_available("zmq") ? "zmq" : NULL;
+  default_backend = mo_backend_available("zmq") ? "zmq"
+                   : mo_backend_available("cyclone") ? "cyclone"
+                   : NULL;
   if (!backend_name)
     backend_name = default_backend;
   if (!backend_name || !mo_backend_available(backend_name)) {
@@ -202,7 +224,9 @@ int main(int argc, char **argv) {
             "mo_pubsub_demo: backend '%s' not compiled in "
             "(available: %s)\n",
             backend_name ? backend_name : "(none)",
-            mo_backend_available("zmq") ? "zmq" : "none");
+            mo_backend_available("zmq") ? "zmq"
+            : mo_backend_available("cyclone") ? "cyclone"
+            : "none");
     return 1;
   }
 
@@ -237,12 +261,18 @@ int main(int argc, char **argv) {
   signal(SIGINT, on_signal);
   signal(SIGTERM, on_signal);
 
-  /* Blocks until Ctrl-C (see on_signal). */
+  /* zmq: blocks in the transport event loop until mo_backend_stop().
+   * cyclone: DDS is middleware-driven, start() returns immediately — wait
+   * here instead. Uniform exit rule for both backends (B-023): stop was
+   * requested (signal or the app finished its scenario), or every actor of
+   * this role is done. */
   if (mo_backend_start(g_backend) != 0) {
     fprintf(stderr, "mo_pubsub_demo: backend start failed\n");
     mo_backend_destroy(g_backend);
     return 1;
   }
+  while (!g_stop && any_actor_alive())
+    mo_app_sleep_ms(50);
 
   printf("mo_pubsub_demo: stopped. stats: tx=%llu rx=%llu errors=%llu\n",
          (unsigned long long)g_backend->stats.tx_messages,

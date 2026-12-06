@@ -15,6 +15,10 @@
  * behaviour), prints the provider response and exits. The provider stays up
  * as a service; Ctrl-C stops either side.
  *
+ * Cyclone DDS tree (B-023): no --map (DDS discovers peers); MO_DDS_DOMAIN
+ * picks the DDS domain (both processes must agree), e.g.
+ *   MO_DDS_DOMAIN=42 mo_invoke_demo --role provider --backend cyclone
+ *
  * MIT — mo_dds_app
  */
 #include <signal.h>
@@ -33,24 +37,32 @@
 #include "invoke_app_myconsumer.h"
 
 static mo_backend_t *g_backend;
+static volatile sig_atomic_t g_stop = 0;
 mal_actor_t *provider_actor = NULL;
 mal_actor_t *consumer_actor = NULL;
 
 static void on_signal(int sig) {
   (void)sig;
   printf("\nmo_invoke_demo: stopping...\n");
+  g_stop = 1;
   if (g_backend)
-    mo_backend_stop(g_backend); /* unblocks mo_backend_start (zloop) */
+    mo_backend_stop(g_backend); /* zmq: unblocks mo_backend_start (zloop) */
 }
 
 static void usage(const char *argv0) {
   fprintf(stderr,
           "usage: %s --role provider|consumer [options]\n"
-          "  --backend zmq        transport (default: first available)\n"
-          "  --host HOST          transport host (default: localhost)\n"
-          "  --port PORT          canonical URI base port (default: 6666)\n"
-          "  --map URI=PORT       route messages for endpoint URI to PORT (one\n"
-          "                       entry per service, including this process's)\n",
+          "  --backend NAME       transport: zmq | cyclone (default: first\n"
+          "                       available)\n"
+          "  --host HOST          transport host (default: localhost; zmq)\n"
+          "  --port PORT          zmq: canonical URI base port; cyclone: DDS\n"
+          "                       domain fallback (default: 6666)\n"
+          "  --map URI=PORT       zmq: route messages for endpoint URI to PORT\n"
+          "                       (one entry per service, including this\n"
+          "                       process's). cyclone: not needed — DDS\n"
+          "                       discovers peers by itself.\n"
+          "  cyclone: MO_DDS_DOMAIN env overrides the DDS domain, e.g.\n"
+          "  MO_DDS_DOMAIN=42 (both processes of one scenario must agree).\n",
           argv0);
 }
 
@@ -98,8 +110,16 @@ int invoke_app_create_consumer(bool verbose, mal_ctx_t *mal_ctx,
 }
 
 void invoke_app_stop_transport(void) {
+  g_stop = 1;
   if (g_backend)
-    mo_backend_stop(g_backend); /* unblocks mo_backend_start (zloop) */
+    mo_backend_stop(g_backend); /* zmq: unblocks mo_backend_start (zloop) */
+}
+
+/* Any actor of this role still running? NULL-guarded: the provider process
+ * has no consumer_actor and vice versa. Used by the post-start wait loop. */
+static bool any_actor_alive(void) {
+  return (provider_actor && mal_actor_alive(provider_actor)) ||
+         (consumer_actor && mal_actor_alive(consumer_actor));
 }
 
 /* === MAIN === */
@@ -153,7 +173,9 @@ int main(int argc, char **argv) {
   mo_app_log_start("mo_invoke_demo", role);
 
   mo_backend_registry_init();
-  default_backend = mo_backend_available("zmq") ? "zmq" : NULL;
+  default_backend = mo_backend_available("zmq") ? "zmq"
+                   : mo_backend_available("cyclone") ? "cyclone"
+                   : NULL;
   if (!backend_name)
     backend_name = default_backend;
   if (!backend_name || !mo_backend_available(backend_name)) {
@@ -186,12 +208,18 @@ int main(int argc, char **argv) {
   signal(SIGINT, on_signal);
   signal(SIGTERM, on_signal);
 
-  /* Blocks until Ctrl-C (see on_signal). */
+  /* zmq: blocks in the transport event loop until mo_backend_stop().
+   * cyclone: DDS is middleware-driven, start() returns immediately — wait
+   * here instead. Uniform exit rule for both backends (B-023): stop was
+   * requested (signal or the app finished its scenario), or the actor of this
+   * role is still running. */
   if (mo_backend_start(g_backend) != 0) {
     fprintf(stderr, "mo_invoke_demo: backend start failed\n");
     mo_backend_destroy(g_backend);
     return 1;
   }
+  while (!g_stop && any_actor_alive())
+    mo_app_sleep_ms(50);
 
   printf("mo_invoke_demo: stopped. stats: tx=%llu rx=%llu errors=%llu\n",
          (unsigned long long)g_backend->stats.tx_messages,

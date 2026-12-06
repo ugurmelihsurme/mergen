@@ -101,8 +101,6 @@ if(MO_TRANSPORT_ZMQ)
   add_subdirectory(ccsdsmo_malc_plusdds/malzmq)
   # malactor: czmq 3.x zactor wrapper for MAL endpoints (needed by B-013 demo)
   add_subdirectory(ccsdsmo_malc_plusdds/malactor)
-  # Generated CCSDS test types used by the demo (B-013)
-  add_subdirectory(ccsdsmo_malc_plusdds/test/testarea)
 endif()
 
 if(MO_TRANSPORT_MALTCP)
@@ -133,6 +131,14 @@ if(MO_TRANSPORT_DDS_CYCLONE)
   # deploy prefix without anyone deciding to ship them.
   set(CMAKE_SKIP_INSTALL_RULES ON)
   add_subdirectory(third_party/cyclonedds)
+endif()
+
+# Generated CCSDS test types used by the demo (B-013). Transport-agnostic —
+# links only mal/malbinary/malsplitbinary — so the demo builds for either
+# transport; the cyclone tree uses the pthread actor shim instead of the
+# czmq-based malactor (B-023).
+if(MO_TRANSPORT_ZMQ OR MO_TRANSPORT_DDS_CYCLONE)
+  add_subdirectory(ccsdsmo_malc_plusdds/test/testarea)
 endif()
 
 # mo_dds core: backend vtable + registry (B-012). Must come after transports.

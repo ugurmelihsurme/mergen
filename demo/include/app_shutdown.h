@@ -22,6 +22,11 @@ extern "C" {
  * clears *actor. Safe with NULL / already-destroyed actors. */
 void mo_app_destroy_actor(mal_ctx_t *mal_ctx, mal_actor_t **actor);
 
+/* Portable millisecond sleep for the demo wait loops. zmq's mo_backend_start
+ * blocks in the transport event loop; cyclone's returns immediately, so the
+ * demo waits here instead (B-023). */
+void mo_app_sleep_ms(long msecs);
+
 #ifdef __cplusplus
 }
 #endif

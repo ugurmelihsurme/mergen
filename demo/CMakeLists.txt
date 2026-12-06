@@ -1,6 +1,9 @@
-# B-013 demo: CNES pubsub interaction over the mo_backend transport vtable.
-# Built only when at least one transport is compiled in.
-if(MO_TRANSPORT_ZMQ)
+# B-013/B-014 demos: CNES pubsub + invoke interaction over the mo_backend
+# transport vtable. Built when at least one transport is compiled in; the
+# actor runtime differs per tree (B-023):
+#   - zmq tree:      vendored malactor (czmq zactor)
+#   - cyclone tree:  demo/pthread_actor shim (same mal_actor API, no czmq)
+if(MO_TRANSPORT_ZMQ OR MO_TRANSPORT_DDS_CYCLONE)
   # Shared demo helpers: CLI map parsing (map_args), orderly actor teardown
   # (app_shutdown) and the lifecycle logging choreography (app_log). Compiled
   # into each executable — both are separate binaries and the helpers are a
@@ -15,18 +18,6 @@ if(MO_TRANSPORT_ZMQ)
       src/pubsub_app_mysubscriber.c
   )
 
-  target_include_directories(mo_pubsub_demo PRIVATE
-      ${CMAKE_CURRENT_SOURCE_DIR}/include
-  )
-
-  target_link_libraries(mo_pubsub_demo PRIVATE
-      mo_dds          # brings MO_HAVE_ZMQ + backend registry (B-012)
-      malactor        # czmq-based MAL actors (B-013)
-      malbinary
-      malsplitbinary
-      testarea
-  )
-
   # B-014 / REQ-FUNC-02: CNES invoke (request/response) demo.
   add_executable(mo_invoke_demo
       src/mo_invoke_demo.c
@@ -37,15 +28,33 @@ if(MO_TRANSPORT_ZMQ)
       src/invoke_app_myconsumer.c
   )
 
-  target_include_directories(mo_invoke_demo PRIVATE
-      ${CMAKE_CURRENT_SOURCE_DIR}/include
-  )
+  if(MO_TRANSPORT_ZMQ)
+    set(MO_DEMO_ACTOR_LIB malactor) # czmq-based MAL actors (B-013)
+  else()
+    # Cyclone tree has no czmq: compile the pthread actor shim instead. Its
+    # include/ directory carries the API-compatible mal_actor.h (+ the
+    # zclock_sleep macro the ported CNES sources call) and must precede
+    # demo/include so "mal_actor.h" resolves to the shim.
+    add_library(mo_demo_actor_pthread STATIC
+        pthread_actor/src/mo_actor_pthread.c
+    )
+    target_include_directories(mo_demo_actor_pthread PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/pthread_actor/include
+    )
+    target_link_libraries(mo_demo_actor_pthread PUBLIC mo_dds)
+    set(MO_DEMO_ACTOR_LIB mo_demo_actor_pthread)
+  endif()
 
-  target_link_libraries(mo_invoke_demo PRIVATE
-      mo_dds
-      malactor
-      malbinary
-      malsplitbinary
-      testarea
-  )
+  foreach(demo mo_pubsub_demo mo_invoke_demo)
+    target_include_directories(${demo} PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+    )
+    target_link_libraries(${demo} PRIVATE
+        mo_dds          # brings the backend registry (B-012) + mal/malbinary
+        ${MO_DEMO_ACTOR_LIB}
+        malbinary
+        malsplitbinary
+        testarea
+    )
+  endforeach()
 endif()
