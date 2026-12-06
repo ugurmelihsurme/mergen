@@ -12,9 +12,11 @@ add_executable(mo_unit_tests
     test_log_syslog.cpp
     test_policy.cpp
     test_policy_config.cpp
+    test_dds_core.cpp
     ${CMAKE_SOURCE_DIR}/maldds/mo_service_map.c
     ${CMAKE_SOURCE_DIR}/maldds/mo_policy.c
     ${CMAKE_SOURCE_DIR}/maldds/mo_policy_config.c
+    ${CMAKE_SOURCE_DIR}/maldds/mo_dds_core.c
     ${CMAKE_SOURCE_DIR}/third_party/cjson/cJSON.c
     ${CMAKE_SOURCE_DIR}/maldds/mo_log_fields.c
     ${CMAKE_SOURCE_DIR}/demo/src/map_args.c
@@ -27,6 +29,11 @@ target_include_directories(mo_unit_tests PRIVATE
     ${CMAKE_SOURCE_DIR}/maldds
     ${CMAKE_SOURCE_DIR}/third_party/cjson
 )
+
+# test_dds_core.cpp exercises the pure malbinary codec (B-022): link the
+# vendor mal/malbinary targets in every configuration (their PUBLIC include
+# dirs propagate the mal*.h headers the codec needs).
+target_link_libraries(mo_unit_tests PRIVATE mal malbinary)
 
 add_test(NAME mo_unit_tests COMMAND mo_unit_tests)
 

@@ -88,19 +88,24 @@ static int size_header(mal_encoder_t *enc, mal_message_t *msg,
 
 int mo_dds_payload_encode(mal_message_t *msg, char **out,
                           unsigned int *out_len) {
-  mal_encoder_t *enc = malbinary_encoder_new(true);
+  mal_encoder_t *enc;
   malbinary_cursor_t cur;
   char *buf;
-  unsigned int body_len = mal_message_get_body_length(msg);
+  unsigned int body_len;
   unsigned int header_len;
   int rc;
 
+  /* Argument check BEFORE any dereference: msg is read by
+   * mal_message_get_body_length() below, so the guard must come first
+   * (B-022 guard test caught a SIGSEGV when the check sat after it). */
   if (!msg || !out || !out_len) {
     return -1;
   }
+  enc = malbinary_encoder_new(true);
   if (!enc) {
     return -1;
   }
+  body_len = mal_message_get_body_length(msg);
 
   /* Pass 1: size the header into a reset cursor (body_length accumulates). */
   malbinary_cursor_reset(&cur);

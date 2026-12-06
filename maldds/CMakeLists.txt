@@ -8,6 +8,7 @@ add_library(mo_dds STATIC
     ${CMAKE_SOURCE_DIR}/third_party/cjson/cJSON.c
     mo_log_fields.c
     mo_log_spdlog.cpp
+    mo_dds_core.c
 )
 
 target_include_directories(mo_dds PUBLIC
@@ -30,6 +31,12 @@ if(WIN32)
 endif()
 
 target_link_libraries(mo_dds PUBLIC mal)
+# mo_dds_core (v1 payload codec, B-021) is transport-agnostic: it is compiled
+# in EVERY configuration (unit-test policy: pure-logic tests run with all
+# transports OFF). malbinary is always built by the vendor tree, so link it
+# unconditionally; the Cyclone gate below only adds the transport-specific
+# backend + generated sample type.
+target_link_libraries(mo_dds PUBLIC malbinary)
 
 if(MO_TRANSPORT_ZMQ)
     target_sources(mo_dds PRIVATE backend_zmq.c)
@@ -37,12 +44,11 @@ if(MO_TRANSPORT_ZMQ)
     target_link_libraries(mo_dds PUBLIC malzmq)
 endif()
 
-# Cyclone DDS backend (B-021). The codec (mo_dds_core) is transport-agnostic
-# but lives here because it is the only consumer of the mal binary layer in
-# this target; the generated MoDDS_Payload type is committed (gen/README.md).
+# Cyclone DDS backend (B-021). Transport-specific pieces only: the backend
+# and the generated MoDDS_Payload sample type (needs ddsc). The transport-
+# agnostic codec (mo_dds_core.c) is built unconditionally above.
 if(MO_TRANSPORT_DDS_CYCLONE)
     target_sources(mo_dds PRIVATE
-        mo_dds_core.c
         backend_cyclone.c
         gen/mo_payload.c
     )
@@ -50,5 +56,5 @@ if(MO_TRANSPORT_DDS_CYCLONE)
         ${CMAKE_CURRENT_SOURCE_DIR}   # "gen/mo_payload.h"
     )
     target_compile_definitions(mo_dds PUBLIC MO_HAVE_CYCLONE)
-    target_link_libraries(mo_dds PUBLIC ddsc malbinary)
+    target_link_libraries(mo_dds PUBLIC ddsc)
 endif()
