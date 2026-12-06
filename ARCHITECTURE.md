@@ -18,8 +18,9 @@
         CNES çekirdek: malutil → malattributes → mal → malbinary
 ```
 
-**Faz 2a durumu (2026-12-06):** Cyclone backend **veri taşıyor** (B-021 ✅) ve eşleme
-**chunk'lı büyük payload'a kadar doğrulandı** (B-022 ✅):
+**Faz 2a durumu (2026-12-06): TAMAM ✅** — Cyclone backend veri taşıyor (B-021 ✅),
+eşleme chunk'lı büyük payload'a kadar doğrulandı (B-022 ✅) ve **pubsub+invoke demoları
+aynı senaryoyu Cyclone üzerinden geçiriyor** (B-023 ✅ — REQ-FUNC-03):
 `maldds/backend_cyclone.c` vtable'ı registry'de (`MO_TRANSPORT_DDS_CYCLONE=ON` →
 `libddsc.a`). Topic opaque `octet sequence`; descriptor bir seferlik idlc artifact'i
 (`maldds/gen/` — build codegen çalıştırmaz, PLAN Kararlar #6). MAL başlık+gövde
@@ -53,7 +54,7 @@ typedef struct mo_backend_ops {
   çözer; süreç bind portu `MO_ZMQ_BIND_PORT`. Faz 2c'de `mo_dds_router.json` bu seçeneğin
   yerini alacak.
 
-## Demo (B-013 — `demo/mo_pubsub_demo`)
+## Demo (B-013 — `demo/mo_pubsub_demo`; B-023 — Cyclone varyantı)
 Üç ayrı süreç (broker 6700 / subscriber 6702 / publisher 6704, kanonik URI tabanı 6666):
 ```sh
 U=malzmtp://localhost:6666/pubsub_app; M="--map=$U/broker=6700 --map=$U/myconsumer=6702 --map=$U/myprovider=6704"
@@ -61,6 +62,20 @@ MO_ZMQ_BIND_PORT=6700 mo_pubsub_demo --role broker     --port 6666 $M
 MO_ZMQ_BIND_PORT=6702 mo_pubsub_demo --role subscriber --port 6666 $M
 MO_ZMQ_BIND_PORT=6704 mo_pubsub_demo --role publisher  --port 6666 $M
 ```
+**Cyclone varyantı (B-023 ✅):** `--backend cyclone` + `MO_DDS_DOMAIN=<id>`; `--map`
+gerekmez (DDS kendi discovery'sini yapar). Actor'lar `demo/pthread_actor` shim'i ile
+pthread üzerinde koşar (cyclone ağacında czmq/malactor yok; demo kaynakları değişmez):
+```sh
+D=42
+MO_DDS_DOMAIN=$D mo_pubsub_demo --role broker     --backend cyclone
+MO_DDS_DOMAIN=$D mo_pubsub_demo --role subscriber --backend cyclone
+MO_DDS_DOMAIN=$D mo_pubsub_demo --role publisher  --backend cyclone
+# invoke: MO_DDS_DOMAIN=$D mo_invoke_demo --role provider|consumer --backend cyclone
+```
+CNES semantiği: subscriber, publisher PUBLISH'lamadan önce REGISTER olmalı — broker
+yalnız kayıtlı subscriber'ları NOTIFY eder. QoS: RELIABLE + TRANSIENT_LOCAL + KEEP_ALL
+(`backend_cyclone.c`) — CNES ilk mesajı initialize() içinde, discovery eşleşmeden önce
+yazıyor; varsayılan best-effort/volatile örneği sessizce düşürür (B-023 kök-nedeni).
 Çıkışta (Ctrl-C) backend tx/rx/error sayaçları basılır → B-042 JSONL raporlamasının örneğidir.
 
 ## Policy Engine (Faz 2c — **B-041 tamamlandı**)

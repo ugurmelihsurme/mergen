@@ -1,5 +1,41 @@
 # CHANGELOG
 
+## 2026-12-06 — B-023 ✅: pubsub+invoke demoları Cyclone DDS üzerinden — Faz 2a kapandı (REQ-FUNC-03)
+- **Kanıt (canlı, çok süreçli):** pubsub senaryosu `MO_DDS_DOMAIN=42 --backend cyclone`
+  (3 süreç, `--map` YOK — DDS kendi discovery'sini yapıyor): subscriber REGISTER→ACK→
+  **NOTIFY**→testupdate çözümü (`src_uri`, `firstsubkey = MY FirstSubkey`,
+  `content_0 = hello world !!!!`)→"Subscriber done."→DEREGISTER→exit 0; publisher tam
+  zincir (PUBLISH_REGISTER→ACK→PUBLISH MSG→DEREGISTER→ACK) exit 0; broker dört
+  etkileşimi işledi (register/publish_register/publish/deregister). invoke: consumer
+  `testinvoke_ack: 2, 0`→`testinvoke_response: 3, 0`→"Consumer done." exit 0; provider
+  "Provider done." + SIGTERM ile temiz çıkış. **zmq regresyonu:** aynı senaryo zmq
+  ağacında özdeş çıktıyla yeniden koşuldu (ARCHITECTURE §Demo komutları).
+- **Kök-neden (ölçüldü):** CNES uygulamaları ilk mesajı `initialize()` içinde, DDS
+  discovery eşleşmeden ÖNCE yazıyor — varsayılan best-effort/volatile QoS'ta örnek
+  sessizce düşüp senaryo ilk hop'ta tıkanıyordu. **Çözüm (`backend_cyclone.c`):**
+  RELIABLE + TRANSIENT_LOCAL + KEEP_ALL — writer, eşleşen reader ack'leyene kadar
+  örneği saklıyor; teslim, discovery zamanlamasına bağlı değil. KEEP_ALL sınırsız —
+  demo ölçeğinde sorun değil (derinlik sınırı gerekirse B-043 benchmark'ında ölçülür).
+- **Actor katmanı (`demo/pthread_actor/`):** cyclone ağacında czmq/malactor yok —
+  `mal_actor_*` API'sine birebir uyumlu pthread shim'i (terminate = bayrak, poll
+  timeout = 100 ms, `zclock_sleep` makrosu shim header'da). Demo kaynakları
+  (pubsub_app_*, invoke_app_*, app_shutdown) **değişmeden** derleniyor; shim yalnız
+  `MO_TRANSPORT_ZMQ` OFF iken include path'e giriyor. VENDOR.md kural 4'e uygun:
+  actor bağımlılığı cyclone ağacına yayılmıyor.
+- **Demo main'leri:** `mo_backend_start` semantikleri farklı (zmq zloop'ta bloklar,
+  cyclone anında döner) — birleşik çıkış kuralı eklendi: `g_stop` bayrağı (signal /
+  `*_stop_transport`) VEYA tüm actor'ler ölmüş. Varsayılan backend zmq→cyclone
+  fallback; usage `MO_DDS_DOMAIN` + "cyclone'da --map gerekmez" belgeliyor.
+- **CMake:** demo kapısı `MO_TRANSPORT_ZMQ OR MO_TRANSPORT_DDS_CYCLONE`; `testarea`
+  (transport-bağımsız generated tipler) ZMQ kapısından çıkarıldı; cyclone ağacı
+  malactor yerine `mo_demo_actor_pthread` shim'ini linkliyor.
+- **Not (CNES semantiği):** actor sırası önemli — subscriber, publisher PUBLISH'lamadan
+  ÖNCE REGISTER olmalı; broker yalnız kayıtlı subscriber'ları NOTIFY eder (ilk koşuda
+  publisher 1 s önce publish edince NOTIFY hiç gitmedi — ölçülüp belgelendi).
+- **Kanıt kapısı:** ctest plain/zmq/cyclone **5/5** (cyclone 49 case / 599 assertion —
+  QoS değişimi B-021/B-022 guard'larını bozmadı); `scripts/verify.sh` YEŞİL rc=0.
+  İşaretçi B-042'ye taşındı (Faz 2c: gerçek tx/rx sayacı + JSONL karar logu).
+
 ## 2026-12-06 — B-022 ✅: chunk katmanı — MODC dış çerçeveleme + guard'lar + backend e2e
 - **Yeniden plan (bkz. PLAN "Engeller" 2026-12-06):** `malsplitbinary` chunk mekanizması
   değil, bitfield'lı bir MAL kodlama biçimi — chunk'lama kendi katmanımızda **dış
