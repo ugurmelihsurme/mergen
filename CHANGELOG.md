@@ -1,5 +1,31 @@
 # CHANGELOG
 
+## 2026-12-06 — B-022 ✅: chunk katmanı — MODC dış çerçeveleme + guard'lar + backend e2e
+- **Yeniden plan (bkz. PLAN "Engeller" 2026-12-06):** `malsplitbinary` chunk mekanizması
+  değil, bitfield'lı bir MAL kodlama biçimi — chunk'lama kendi katmanımızda **dış
+  çerçeveleme** olarak tasarlandı; v1 (MODS) zarfı bayt-bayt korundu, decode magic'e
+  göre dallanır (MODS → v1 yolu, MODC → birleştir + v1 çöz). Tek giriş noktası değişmedi.
+- **Çerçeve (`maldds/mo_dds_core.[ch]`):** `"MODC"` + sürüm(1) + `v1_len` + `chunk_size`
+  + `chunk_count` (BE u32) + v1 zarf baytları; uzunluk tam `17 + v1_len`, chunk'lar v1'in
+  bitişik dilimleri. Encode eşiği aşan zarfı sarar (`MO_DDS_CHUNK_THRESHOLD` 8192 — adlı
+  sabit, B-042'de router config'ine taşınacak); decode her alanı doğrular: sıfır alan,
+  kapsama yetersizliği, minimal olmayan count (boş son chunk), uzunluk uyuşmazlığı,
+  bozuk sürüm/magic → hepsi reddediliyor. 64-bit geometri hesabı (taşma simetrisi).
+- **Testler (TDD — önce kırmızı, sonra yeşil):** `tests/test_dds_core.cpp` 8 case /
+  228 assertion `[dds-core]`: büyük payload roundtrip (3×eşik+101 B), iç dilimin doğrudan
+  v1 çözümüyle birebirliği, 8 bozuk-çerçeve guard'ı, eşik seçimi (küçük → MODS,
+  eşik+1 → MODC). `tests/test_backend_cyclone.cpp` 3 case / 54 assertion `[cyclone]`:
+  eşik+1000 B gövde **gerçek Cyclone participant** üzerinden publish→receive
+  bit-identical — backend codec'i çağırıyor, çerçeveyi bilmiyor (transparent).
+- **Kanıt:** tam takım plain **46 case / 545 assertion**, cyclone **49 case / 599
+  assertion**; `ctest` 5/5 (build + build-cyclone); `scripts/verify.sh` YEŞİL rc=0.
+  İşaretçi B-023'e taşındı (Faz 2a kapanışı: demolar `--backend cyclone` ile).
+- **Kayıt düzeltmesi:** header'daki "authentication_id … (v2, see B-022)" yorumu
+  tutarsızdı (B-022 authentication taşımıyor) — "a v2 concern; no backlog item yet"
+  olarak düzeltildi (yeniden plan adım 4'te promise edilmişti).
+- **Süreç notu:** `mo_dds_core.c` her konfigürasyonda derlenir (birim-test politikası);
+  cyclone kapısı yalnız backend + `gen/mo_payload.[ch]` ekler (1e6d8c9'da düzeltilmişti).
+
 ## 2026-12-05 — B-021 ✅: Cyclone backend smoke — vendored `libddsc` ilk kez gerçek veri taşıdı
 - **`maldds/backend_cyclone.c`** (vtable: create/start/stop/destroy/mal_ctx) + registry
   kaydı `MO_HAVE_CYCLONE` kapısında (cyclone'siz ağaçta derlenmiyor — CMake koşulu).

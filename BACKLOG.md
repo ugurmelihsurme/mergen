@@ -5,9 +5,9 @@
 
 ## 📍 NEREDEYİZ
 
-**SIRADAKİ İŞ: B-022** — `maldds_core` message→payload eşlemesi: codec (`maldds/mo_dds_core.[ch]`; v1 zarf "MODS" + sürüm + malbinary başlık+gövde) B-021 ile birlikte indi ve backend publish→receive yolu üzerinden uçtan uca doğrulandı. **Kalan:** `malsplitbinary` ile chunk'lama + doğrudan birim testleri (`tests/test_dds_core.cpp`: roundtrip, boyut sınırı). Kabul: chunk'lanmış büyük payload backend'den geçtiğinde birebir birleşir; sınır/bozuk-girdi testleri yeşil.
-*Gerekçe (yeniden plan, 2026-11-30):* risk sırası — en büyük bilinmeyen (vendored `libddsc.a` gerçekten veri değiştiriyor mu) B-021 smoke ile çözüldü; sıra B-022'de kalır çünkü B-023 demolar ona bağımlı.
-*İlk adım (TDD):* önce `tests/test_dds_core.cpp` kırmızı (encode→decode roundtrip, eksik/bozuk alan, boyut sınırı, chunk birleşme); sonra `mo_dds_core.c`'ye `malsplitbinary` chunk'lama ekle (v1 zarf sözleşmesi bozulmadan).
+**SIRADAKİ İŞ: B-023** — Pubsub (B-013) + invoke (B-014) demoları `--backend cyclone` ile aynı senaryoyu geçirir → REQ-FUNC-03 (Faz 2a kapanışı). B-022 ✅ 2026-12-06: codec + chunk katmanı (MODC dış çerçeveleme) + guard'lar + backend e2e. Kabul: B-013/B-014'ün kanıt çıktısı cyclone ile tekrarlanır; zmq yolu bozulmaz.
+*Gerekçe:* risk sırası — en büyük bilinmeyen (vendored `libddsc.a` gerçekten veri değiştiriyor mu) B-021 smoke ile, eşleme+chunk B-022 ile çözüldü; sıra B-023'te çünkü Faz 2a'yı kapatan madde bu.
+*İlk adım:* demoların backend seçimi `--backend cyclone`'u tanıyacak şekilde genişler (zmq yolu bozulmaz); DDS kendi discovery'siyle çalıştığı için `--map` gerekmez, `MO_DDS_DOMAIN` env'i domain'i taşır.
 
 **Doğrulanmış taban (2026-11-22):** `mo_unit_tests` **38 test case / 317 assertion** + encoding roundtrip + `tracking` + `vendor_complete` (`ctest` **4/4**) · **taze clone'dan** zmq ve cyclone ağaçları configure+build+ctest rc=0 · `scripts/check_logging.sh` rc=0 (12 JSONL kayıt, duplicate-key yok; UDP syslog collector'a 4 RFC 5424 kayıt) · `mo_router_probe` 6/6 senaryo + red yolu rc=3 · **Cyclone 0.10.5 in-tree derleniyor** (`lib/libddsc.a`, `T dds_create_participant`, 0 hata) · varsayılan ağaç etkilenmiyor · working tree temiz.
 
@@ -15,23 +15,22 @@
 
 | Sıra | ID | Bağımlılık | Boyut | Risk / not |
 |---|---|---|---|---|
-| 1 | [B-022](#b-022) | B-021 ✅ | M | codec indi (B-021 ile); kalan: chunk'lama + `test_dds_core.cpp` |
-| 2 | [B-023](#b-023) | B-022 | M | B-013/B-014 senaryoları `--backend cyclone` ile |
-| 3 | [B-042](#b-042) | — (bugün başlanabilir) | M | gerçek sayaç `mal_ctx` tarafında, vtable'da değil |
-| 4 | [B-043](#b-043) | **B-023 + B-030** | M | bugün ölçülemez: tek transport derlemede |
-| 5 | [B-030](#b-030) | B-020 deseni ✅ | **XL** | en ağır vendor (fastcdr + foonathan_memory) |
-| 6 | [B-031](#b-031) | B-030 | M | C++→C wrapper |
-| 7 | [B-051](#b-051) | B-042 | L | arayüz dondurma işi; erken yapılırsa yeniden kırılır |
-| 8 | [B-052](#b-052) | B-051 | M | cpp-httplib vendor (tek header) |
-| 9 | [B-061](#b-061) | B-051 | M | `find_package(moMalDDS)` paketleme |
-| 10 | [B-062](#b-062) | B-061 | S | clean-checkout offline doğrulama |
-| 11 | [B-063](#b-063) | B-061 | S | lisans derleme |
+| 1 | [B-023](#b-023) | B-021 ✅ + B-022 ✅ | M | B-013/B-014 senaryoları `--backend cyclone` ile; Faz 2a kapanışı |
+| 2 | [B-042](#b-042) | — (bugün başlanabilir) | M | gerçek sayaç `mal_ctx` tarafında, vtable'da değil |
+| 3 | [B-043](#b-043) | **B-023 + B-030** | M | bugün ölçülemez: tek transport derlemede |
+| 4 | [B-030](#b-030) | B-020 deseni ✅ | **XL** | en ağır vendor (fastcdr + foonathan_memory) |
+| 5 | [B-031](#b-031) | B-030 | M | C++→C wrapper |
+| 6 | [B-051](#b-051) | B-042 | L | arayüz dondurma işi; erken yapılırsa yeniden kırılır |
+| 7 | [B-052](#b-052) | B-051 | M | cpp-httplib vendor (tek header) |
+| 8 | [B-061](#b-061) | B-051 | M | `find_package(moMalDDS)` paketleme |
+| 9 | [B-062](#b-062) | B-061 | S | clean-checkout offline doğrulama |
+| 10 | [B-063](#b-063) | B-061 | S | lisans derleme |
 | ⛔ | [B-004](#b-004) | **root kurulum sizde** | S | tek paket: `mingw64-gcc-c++` |
 | — | [B-006](#b-006) | — | S | düşük: dosya ya derlenir ya kapsam dışı ilan edilir |
 
-## İlerleme: 16/29 → **55%** (Faz0 5/7 · Faz1 7/7 · Gözlem 1/1 · Faz2a 2/4 · Faz2b 0/2 · Faz2c 1/3 · Faz3 0/5) · 1 BLOCKED (B-004)
+## İlerleme: 17/29 → **59%** (Faz0 5/7 · Faz1 7/7 · Gözlem 1/1 · Faz2a 3/4 · Faz2b 0/2 · Faz2c 1/3 · Faz3 0/5) · 1 BLOCKED (B-004)
 
-Skor = tamamlanan madde / toplam madde. Her `[x]` kanıt, her açık madde `sonraki:` taşır (ikisi de `check_tracking.sh` tarafından denetlenir). Son güncelleme: 2026-12-05.
+Skor = tamamlanan madde / toplam madde. Her `[x]` kanıt, her açık madde `sonraki:` taşır (ikisi de `check_tracking.sh` tarafından denetlenir). Son güncelleme: 2026-12-06.
 
 ## Faz 0 — Temel zincir + vendor altyapısı  [5/7]
 - <a id="b-000"></a>- [x] **B-000** Dokümantasyon seti (PLAN/REQUIREMENTS/ARCHITECTURE/DEPLOY/VENDOR/CHANGELOG, karşılıklı linkli) → REQ-DOC-01 · *kanıt: bu dosyalar, 2026-11-21*
@@ -54,10 +53,10 @@ Skor = tamamlanan madde / toplam madde. Her `[x]` kanıt, her açık madde `sonr
 ## Gözlemlenebilirlik (talep: sağlam loglama + SIEM)  [1/1]
 - <a id="b-070"></a>- [x] **B-070** Yapısal loglama: saf C API (`mo_log.h`) + wire-format katmanı + spdlog adapter; JSON ve RFC 5424 UDP/TCP sink'leri; env konfig; birim testler + canlı doğrulama → REQ-LOG-01 · *kanıt: `ctest` → 25 test / 211 assertion PASS (JSON şeması, kaçışlar, **rezerv-anahtar regresyonu**, RFC 5424 PRI/NIL/SD). `scripts/check_logging.sh` arka arkaya 2 koşuda rc=0: 12 JSONL kayıt "no duplicate keys" + UDP collector'a 4 kayıt `[mo@32473]` teslim. Doküman: [docs/MO_LOG.md](docs/MO_LOG.md). Komutlar: `cmake --build build-zmq && ctest && bash scripts/check_logging.sh`, 2026-11-22*
 
-## Faz 2a — Cyclone backend  [2/4]
+## Faz 2a — Cyclone backend  [3/4]
 - <a id="b-020"></a>- [x] **B-020** cyclonedds kaynağı vendor + derleme → REQ-VEND-01 · *kanıt:* `third_party/cyclonedds/` = **0.10.5** tag archive (sha256 `ec3ec898…821848`, 15 MB / 1033 dosya, `UPSTREAM.md`: orijin/budama listesi/derleme bayrakları; **hiçbir vendor dosyası düzenlenmedi**). Entegrasyon kök `CMakeLists.txt`'te `MO_TRANSPORT_DDS_CYCLONE` (varsayılan OFF, dizin-kapsamlı normal değişkenler → CMP0077, CACHE zehirlenmez): `BUILD_IDLC/DDSPERF/TESTING/EXAMPLES/DOCS=OFF`, `ENABLE_SECURITY=OFF`, `ENABLE_LTO=OFF`, `WERROR=OFF`, `CMAKE_SKIP_INSTALL_RULES=ON`. **Doğrulama:** `cmake --preset linux-x64-cyclone` rc=0, build rc=0, **0 `error:`** → `build/linux-x64-cyclone/lib/libddsc.a` (2.2 MB), `nm` → `T dds_create_participant`; ctest **4/4** (vendor testleri sızmadı: `ctest -N` yalnız bizim 4 testimiz); **taze clone**'dan `-DMO_TRANSPORT_DDS_CYCLONE=ON` configure+build+ctest rc=0 (`lib/libddsc.a` 2.2 MB); `cmake --install` → prefix'te tek bir `dds` dosyası yok; varsayılan + zmq ağaçlarında `cyclonedds` referansı **yok** (reconfigure rc=0). Süre ~75 sn. **Karar:** idlc/Java codegen kullanılmayacak — DDS Topic'i elle tanımlı opaque `octet sequence` (B-021'de bağlayıcı). 2026-11-22*
 - <a id="b-021"></a>- [x] **B-021** Cyclone backend **smoke**: `maldds/backend_cyclone.c` (vtable) + opaque `octet sequence` Topic (idlc yok); bir ham payload publish→receive → REQ-FUNC-03 (parça) · *kanıt: `tests/test_backend_cyclone.cpp` → **2 test case / 30 assertion** `[cyclone]` PASS: registry `cyclone`'u listeliyor (`mo_backend_available`), 16 B gövdeli MAL mesajı publish→receive body byte-byte + transaction/service/operation alanları birebir; tam takım **40 case / 347 assertion**; `ctest` (build-cyclone) **5/5**; `scripts/verify.sh` YEŞİL rc=0. Topic descriptor: bir seferlik idlc artifact'i (`idl/mo_payload.idl` → `maldds/gen/`; build codegen çalıştırmaz — PLAN Kararlar #6, `maldds/gen/README.md`). **Kök-neden (Cyclone 0.10.5):** NULL tampon `dds_take` **reader-loan** döndürür (sample reader'da önbelleklenir, `rd->m_loan`); kendimiz `dds_sample_free` ile free edince `dds_reader_delete` ikinci kez free edip çöküyordu (`free(): invalid pointer` — GDB backtrace); düzeltme `dds_return_loan`. Gerçek temizlik geri kondu (`dds_delete` participant/qos/reader); topic **kasıtlı silinmez** (adı participant'a kayıtlı, participant'la geri kazanılır). Codec v1 zarfı (`maldds/mo_dds_core.[ch]`: "MODS" + sürüm + malbinary başlık+gövde) bu işte indi — B-022'nin codec kısmı fiilen tamam. CNES header'larında minimal düzeltme: `extern "C" {%` → `extern "C" {` (2 dosya; PLAN Kararlar #5 gereği burada notlu). 2026-12-05*
-- <a id="b-022"></a>- [ ] **B-022** `maldds_core` message→payload eşlemesi: MAL başlık+gövde → DDS payload; `malsplitbinary` ile chunk'lama; birim testleri (roundtrip, boyut sınırı) → REQ-FUNC-03 (parça) · *sonraki:* codec kısmı B-021 ile indi (`maldds/mo_dds_core.[ch]` encode/decode + `mo_dds_topic_from_uri`; backend publish→receive yolu üzerinden e2e doğrulandı); kalan — `tests/test_dds_core.cpp` (doğrudan roundtrip, eksik/bozuk alan, boyut sınırı) + `mo_dds_core.c`'ye `malsplitbinary` chunk'lama (v1 zarf sözleşmesi bozulmadan) · bağımlılık: B-021 ✅
+- <a id="b-022"></a>- [x] **B-022** `maldds_core` message→payload eşlemesi: MAL başlık+gövde → DDS payload; chunk'lama (yeniden plan: `malsplitbinary` chunk mekanizması değil — kendi katmanımızda MODC dış çerçeveleme); birim testleri (roundtrip, boyut sınırı, bozuk girdi) → REQ-FUNC-03 (parça) · *kanıt: `tests/test_dds_core.cpp` → **8 test case / 228 assertion** `[dds-core]` PASS: büyük payload (3×eşik+101 B gövde) MODC çerçevesinde roundtrip — magic/sürüm/eşik/uzunluk (17+v1_len)/chunk geometrisi doğrulandı, iç dilim doğrudan v1 çözümüyle birebir; bozuk çerçeve guard'ları (magic, sürüm, sıfır alan, kapsama yetersizliği, minimal olmayan count, uzunluk uyuşmazlığı, NULL/boş girdi) hepsi reddediliyor; encode eşiğe göre çerçeve seçiyor (küçük → MODS, eşik+1 → MODC). Backend e2e: `tests/test_backend_cyclone.cpp` → **3 case / 54 assertion** `[cyclone]` — eşik+1000 B gövde gerçek Cyclone participant üzerinden publish→receive **bit-identical** (codec transparent: backend encode/decode'u çağırıyor, çerçeveyi bilmiyor). Tam takım: plain **46 case / 545 assertion**, cyclone **49 case / 599 assertion**; `ctest` 5/5 (build + build-cyclone); `scripts/verify.sh` YEŞİL rc=0. Çerçeve: `"MODC"` + sürüm(1) + v1_len/chunk_size/chunk_count (BE u32) + v1 zarf baytları; chunk'lar v1'in bitişik dilimleri; decode magic'e göre dallanır (MODS → v1, MODC → geometri doğrula + v1 çöz). Eşik `MO_DDS_CHUNK_THRESHOLD` 8192 adlı sabit (B-042'de router config'e taşınacak — policy `size_threshold_bytes` ailesiyle aynı değer). `mo_dds_core.c` her konfigürasyonda derlenir (birim-test politikası; 1e6d8c9'da CMake koşulluluğu düzelmişti). Header'daki "v2, see B-022" yorum tutarsızlığı giderildi (adım 4). 2026-12-06*
 - <a id="b-023"></a>- [ ] **B-023** Pubsub (B-013) + invoke (B-014) demoları `--backend cyclone` ile aynı senaryoyu geçirir → REQ-FUNC-03 · *sonraki:* demoların backend seçimi `--backend cyclone`'u tanıyacak şekilde genişler (zmq yolu bozulmaz); DDS kendi discovery'siyle çalıştığı için `--map` gerekmez, `MO_DDS_DOMAIN` env'i domain'i taşır · kabul: B-013/B-014'ün kanıt çıktısı cyclone ile tekrarlanır · bağımlılık: B-021 + B-022
 
 ## Faz 2b — Fast DDS backend  [0/2]

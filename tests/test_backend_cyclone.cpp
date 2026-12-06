@@ -112,4 +112,75 @@ TEST_CASE("cyclone topic naming", "[cyclone]") {
   REQUIRE(mo_dds_topic_from_uri(nullptr) == nullptr);
 }
 
+/* B-022 sub-step 3: an oversized payload crosses the real DDS transport.
+ * The codec wraps it in a MODC chunk frame (encode) and reassembles it
+ * (decode); the backend never sees the difference — this test pins that the
+ * bytes come back bit-identical end to end. */
+TEST_CASE("cyclone backend round-trips a chunked large payload", "[cyclone]") {
+  const unsigned int body_len = MO_DDS_CHUNK_THRESHOLD + 1000;
+  std::string body(body_len, '\0');
+  for (unsigned int i = 0; i < body_len; ++i) {
+    body[i] = static_cast<char>((i * 31u + 7u) & 0xffu);
+  }
+
+  mo_backend_registry_init();
+  REQUIRE(mo_backend_available("cyclone"));
+
+  mo_backend_t *backend = mo_backend_create("cyclone", "localhost", "0");
+  REQUIRE(backend != nullptr);
+  REQUIRE(mo_backend_start(backend) == 0);
+  mal_ctx_t *ctx = mo_backend_get_mal_ctx(backend);
+  REQUIRE(ctx != nullptr);
+
+  mal_uri_t *uri = mal_ctx_create_uri(ctx, const_cast<char *>(kUriId));
+  REQUIRE(uri != nullptr);
+  mal_endpoint_t *ep = mal_endpoint_new(ctx, uri);
+  REQUIRE(ep != nullptr);
+  void *epd = mal_ctx_create_endpoint(ctx, ep);
+  REQUIRE(epd != nullptr);
+  mal_poller_t *poller = mal_poller_new(ctx);
+  REQUIRE(poller != nullptr);
+  void *pd = mal_ctx_create_poller(ctx, poller);
+  REQUIRE(pd != nullptr);
+  REQUIRE(mal_ctx_poller_add_endpoint(ctx, poller, ep) == 0);
+
+  mal_message_t *msg = mal_message_new_void();
+  REQUIRE(msg != nullptr);
+  char *uri_to = strdup("dds://localhost/1/2/3/chan0");
+  REQUIRE(uri_to != nullptr);
+  mal_message_set_uri_to(msg, uri_to);
+  mal_message_set_free_uri_to(msg, true);
+  char *uri_from = strdup("dds://localhost/1/2/3/4/chan0");
+  REQUIRE(uri_from != nullptr);
+  mal_message_set_uri_from(msg, uri_from);
+  mal_message_set_free_uri_from(msg, true);
+  char *raw = static_cast<char *>(malloc(body_len));
+  REQUIRE(raw != nullptr);
+  memcpy(raw, body.data(), body_len);
+  mal_message_set_body(msg, raw);
+  mal_message_set_body_length(msg, body_len);
+  mal_message_set_transaction_id(msg, 4242);
+  REQUIRE(mal_ctx_send_message(ctx, ep, msg) == 0);
+
+  mal_endpoint_t *ready = nullptr;
+  REQUIRE(mal_ctx_poller_wait(ctx, poller, &ready, 10000) == 0);
+  REQUIRE(ready == ep);
+  mal_message_t *rx = nullptr;
+  REQUIRE(mal_ctx_recv_message(ctx, ready, &rx) == 0);
+  REQUIRE(rx != nullptr);
+  REQUIRE(mal_message_get_body_length(rx) == body_len);
+  REQUIRE(mal_message_get_body(rx) != nullptr);
+  REQUIRE(std::memcmp(mal_message_get_body(rx), body.data(), body_len) == 0);
+  REQUIRE(mal_message_get_transaction_id(rx) == 4242);
+
+  mal_message_destroy(&rx, nullptr);
+  mal_message_destroy(&msg, nullptr);
+  REQUIRE(mal_ctx_poller_del_endpoint(ctx, poller, ep) == 0);
+  void *pdp = pd;
+  mal_ctx_destroy_poller(ctx, &pdp);
+  mal_endpoint_destroy(&ep);
+  mo_backend_stop(backend);
+  mo_backend_destroy(backend);
+}
+
 }  // namespace

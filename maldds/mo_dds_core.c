@@ -5,6 +5,7 @@
  * MIT — mo_dds_app
  */
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -28,6 +29,22 @@
  * as an empty string. The static buffer is only ever read by the encoder. */
 static char mo_dds_empty_str[1] = { '\0' };
 #define MO_DDS_STR(s) ((s) != NULL ? (s) : mo_dds_empty_str)
+
+/* Chunk frame (B-022 sub-step 2) uses big-endian u32 fields; the helpers
+ * are ours, not the vendor's — the frame is a mo_dds_app contract. */
+static void mo_dds_put_u32be(char *p, uint32_t v) {
+  p[0] = (char) (v >> 24);
+  p[1] = (char) (v >> 16);
+  p[2] = (char) (v >> 8);
+  p[3] = (char) v;
+}
+
+static uint32_t mo_dds_get_u32be(const char *p) {
+  return ((uint32_t) (unsigned char) p[0] << 24) |
+         ((uint32_t) (unsigned char) p[1] << 16) |
+         ((uint32_t) (unsigned char) p[2] << 8) |
+         ((uint32_t) (unsigned char) p[3]);
+}
 
 /* Two-pass malbinary: first size the variable-length header (incl. the
  * body_length uinteger), then write it into the pre-sized buffer.
@@ -165,13 +182,40 @@ int mo_dds_payload_encode(mal_message_t *msg, char **out,
     memcpy(buf + 5 + header_len, mal_message_get_body(msg), body_len);
   }
   free(enc);
+  /* Chunk layer (B-022 sub-step 2): the v1 envelope is built above and is
+   * preserved byte-for-byte; oversized envelopes travel inside a MODC frame
+   * whose chunks are contiguous slices of it (frame == 17 + v1_len). The
+   * threshold is a named constant here; B-042 moves it to the router config. */
+  {
+    unsigned int v1_len = 5 + header_len + body_len;
+    if (v1_len > MO_DDS_CHUNK_THRESHOLD) {
+      uint32_t count = (uint32_t) (((uint64_t) v1_len +
+                                    MO_DDS_CHUNK_THRESHOLD - 1) /
+                                   MO_DDS_CHUNK_THRESHOLD);
+      char *frame = (char *) malloc(17 + (size_t) v1_len);
+      if (!frame) {
+        free(buf);
+        MO_DFS_FAIL(-1, "chunk frame alloc failed");
+      }
+      memcpy(frame, MO_DDS_CHUNK_MAGIC, 4);
+      frame[4] = (char) MO_DDS_CHUNK_VERSION;
+      mo_dds_put_u32be(frame + 5, v1_len);
+      mo_dds_put_u32be(frame + 9, MO_DDS_CHUNK_THRESHOLD);
+      mo_dds_put_u32be(frame + 13, count);
+      memcpy(frame + 17, buf, v1_len);
+      free(buf);
+      *out = frame;
+      *out_len = 17 + v1_len;
+      return 0;
+    }
+  }
   *out = buf;
   *out_len = 5 + header_len + body_len;
   return 0;
 }
 
-int mo_dds_payload_decode(const char *in, unsigned int in_len,
-                          mal_message_t **out) {
+static int decode_v1(const char *in, unsigned int in_len,
+                     mal_message_t **out) {
   mal_decoder_t *dec;
   malbinary_cursor_t cur;
   mal_message_t *msg;
@@ -278,6 +322,56 @@ fail:
   mal_message_destroy(&msg, NULL);
   *out = NULL;
   return -1;
+}
+
+/* Chunk frame (B-022 sub-step 2): validate the outer geometry, then hand the
+ * inner bytes to the v1 decoder. The chunks are contiguous slices of the v1
+ * envelope, so the frame data IS the v1 bytes — reassembly is a bounds-
+ * checked pass-through, no copy needed. Every declared field is validated
+ * before the pass-through: zero sizes, inconsistent coverage (chunks cannot
+ * reach v1_len), a non-minimal count (an empty trailing chunk) and a length
+ * that does not match 17 + v1_len are all corrupt input. */
+static int decode_chunk_frame(const char *in, unsigned int in_len,
+                              mal_message_t **out) {
+  uint32_t v1_len, chunk_size, count;
+  if (in_len < 17) {
+    MO_DFS_FAIL(-1, "chunk frame too short");
+  }
+  if ((unsigned char) in[4] != MO_DDS_CHUNK_VERSION) {
+    MO_DFS_FAIL(-1, "chunk frame bad version");
+  }
+  v1_len = mo_dds_get_u32be(in + 5);
+  chunk_size = mo_dds_get_u32be(in + 9);
+  count = mo_dds_get_u32be(in + 13);
+  if (chunk_size == 0 || count == 0 || v1_len < 5) {
+    MO_DFS_FAIL(-1, "chunk frame zero/short fields");
+  }
+  if ((uint64_t) chunk_size * count < v1_len ||
+      (uint64_t) chunk_size * (count - 1) >= v1_len) {
+    MO_DFS_FAIL(-1, "chunk geometry inconsistent with v1_len");
+  }
+  if ((uint64_t) in_len != 17ull + v1_len) {
+    MO_DFS_FAIL(-1, "chunk frame length mismatch");
+  }
+  return decode_v1(in + 17, v1_len, out);
+}
+
+int mo_dds_payload_decode(const char *in, unsigned int in_len,
+                          mal_message_t **out) {
+  if (!out) {
+    return -1;
+  }
+  *out = NULL;
+  if (!in || in_len < 5) {
+    return -1;
+  }
+  if (memcmp(in, MO_DDS_PAYLOAD_MAGIC, 4) == 0) {
+    return decode_v1(in, in_len, out);
+  }
+  if (memcmp(in, MO_DDS_CHUNK_MAGIC, 4) == 0) {
+    return decode_chunk_frame(in, in_len, out);
+  }
+  MO_DFS_FAIL(-1, "bad magic");
 }
 
 /* Contract (mo_dds_core.h): "MO_" + the full path after the authority, with

@@ -14,7 +14,7 @@
  *   service_area | area_version | service | operation | (ushort/uoctet/ushort/ushort)
  *   interaction_type | interaction_stage | is_error |   (uoctet | uoctet | boolean)
  *   body_length (uinteger) | body
- * v1 does not carry authentication_id (v2, see B-022).
+ * v1 does not carry authentication_id (a v2 concern; no backlog item yet).
  *
  * MIT — mo_dds_app
  */
@@ -33,6 +33,20 @@ extern "C" {
 
 #define MO_DDS_PAYLOAD_MAGIC   "MODS"
 #define MO_DDS_PAYLOAD_VERSION 1u
+
+/* Chunk layer (B-022 sub-step 2): outer framing for oversized payloads.
+ * The v1 envelope (MODS) is preserved byte-for-byte; a payload whose v1
+ * envelope exceeds MO_DDS_CHUNK_THRESHOLD is wrapped in a chunk frame:
+ *   "MODC" | version (1) | v1_len (4, BE) | chunk_size (4, BE) |
+ *   chunk_count (4, BE) | v1 envelope bytes
+ * The chunks are contiguous slices of the v1 envelope (every chunk but the
+ * last is exactly chunk_size), so the frame length is exactly 17 + v1_len.
+ * decode() dispatches on the magic: MODS -> v1 path, MODC -> reassemble.
+ * The threshold is a named constant here; B-042 moves it to the router
+ * config (size_threshold_bytes family). */
+#define MO_DDS_CHUNK_MAGIC     "MODC"
+#define MO_DDS_CHUNK_VERSION   1u
+#define MO_DDS_CHUNK_THRESHOLD 8192u
 
 /* Encode a MAL message into a malloc'd buffer (caller frees).
  * Returns 0 on success, negative on error. */
