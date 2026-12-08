@@ -9,6 +9,8 @@ add_library(mo_dds STATIC
     mo_log_fields.c
     mo_log_spdlog.cpp
     mo_dds_core.c
+    mo_router.c
+    mo_router_emit.c
 )
 
 target_include_directories(mo_dds PUBLIC
