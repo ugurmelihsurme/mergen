@@ -22,7 +22,7 @@ Durum kodları: ⏳ TODO · 🔨 IN_PROGRESS · ✅ DONE (kanıtıyla)
 | REQ-FUNC-03 | Cyclone DDS backend: pubsub+invoke aynı demo üzerinden | 2a | [B-023](BACKLOG.md#b-023) (B-021/022 parçalar) | ✅ |
 | REQ-FUNC-04 | Fast DDS backend (C wrapper): pubsub+invoke | 2b | [B-031](BACKLOG.md#b-031) | ⏳ |
 | REQ-FUNC-05 | Policy engine: boyut eşiği + tip kuralları + override + fallback (`config/mo_dds_router.json`) | 2c | [B-041](BACKLOG.md#b-041) | ✅ |
-| REQ-REP-01 | Raporlama: JSONL karar kayıtları + backend sağlık/stat JSON penceresi | 2c | [B-042](BACKLOG.md#b-042) | ⏳ |
+| REQ-REP-01 | Raporlama: JSONL karar kayıtları + backend sağlık/stat JSON penceresi | 2c | [B-042](BACKLOG.md#b-042) | ✅ |
 | REQ-FUNC-06 | Eşik kalibrasyonu: küçük/büyük mesaj benchmark'ı | 2c | [B-043](BACKLOG.md#b-043) | ⏳ |
 | REQ-API-01 | Facade C API (`moMalDDS`): init/publish/subscribe/invoke/register — DDS/MAL tipi sızmaz | 3 | [B-051](BACKLOG.md#b-051) | ⏳ |
 | REQ-API-02 | REST JSON sunucu: `/v1/messages`, `/v1/streams/.../poll`, `/v1/stats`, `/v1/policy` — NiFi InvokeHTTP/GetHTTP uyumlu | 3 | [B-052](BACKLOG.md#b-052) | ⏳ |

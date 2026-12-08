@@ -1,5 +1,32 @@
 # CHANGELOG
 
+## 2026-12-08 — B-042 ✅: JSONL karar logu + backend stats penceresi gerçek gönderim yolunda canlı (REQ-REP-01)
+- **Kanıt (canlı, çok süreçli):** `scripts/check_routing.sh build-zmq` rc=0 — üç rollü pubsub
+  (broker+publisher+subscriber, OS-seçimli portlar + `--map`) `MO_ROUTER_WINDOW_SEC=1` + JSONL
+  ile koşuldu; **10 decide + 6 stats** kaydı, çift anahtar yok; katı denetim: decide tam alan
+  kümesi (backend, policy_backend, decision, reason, fell_back, size_bytes, interaction,
+  msg_id, latency_us, status), `Σ(stats.tx) == decide sayısı` (tx=10, rx=8), tx>0/rx>0.
+  invoke demosu elle doğrulandı (decide=3, INVOKE, tx/rx tutarlı).
+- **Bağlama:** `demo/src/app_router.c` — süreç singleton'ı + note_tx/note_rx yardımcıları;
+  not'lar port edilmiş CNES app dosyalarında GERÇEK gönderim/alım çağrılarının etrafında
+  (latency = çağrı çevresinde ölçülen CLOCK_MONOTONIC µs, rc<0 dahil). **Vendor ağaçlarına
+  dokunulmadı (0 satır)** — vtable'ın ZMQ'da hep 0 olan tx/rx'i yerine gerçek sayaçlar
+  `mo_backend_t.stats`'a aynalanıyor (bkz. docs/MO_LOG.md §7).
+- **Kapanış koreografisi (B-023 tek çıkış kuralına uyum):** `mo_app_router_stop()` son kısmi
+  pencereyi log sink'leri kapanmadan flush eder; `mo_app_router_shutdown()` actor thread'leri
+  join edildikten sonra kilidi bırakır (`g_started` bayrağı bırakılmış-mutex kilidi UB'sini
+  önler — not'lar no-op'a döner).
+- **Birim + matris:** `tests/test_router.cpp` 9 case / 109 assertion; takım 55 case / 654
+  assertion; `ctest` 5/5 (plain+zmq+cyclone matrisi); `check_logging.sh` rc=0 (regresyon yok);
+  `scripts/verify.sh` YEŞİL.
+- **Doküman:** docs/MO_ROUTER.md §5 (çalışma-zamanı bağlantısı + kanıt) / §6 (dürüst sınırlar:
+  `reason` boyut dalında boş, tek slot ayrışması, SIGKILL'de son pencere flush edilmez);
+  MO_LOG.md olay tablosuna `mo.routing.stats` + gerçek sayaç kaynağı; ARCHITECTURE.md
+  "Bilinen sınır" kararı-≠-kayıt maddesi teslim edildi olarak güncellendi.
+- **Sıra kararı:** işaretçi B-051'e taşındı — B-043/B-030/B-031 vendor zinciri ağ indirme
+  onayı bekliyor (AGENTS.md "sormadan yapılmaz"; kullanıcıya soruldu, cevap gelmedi);
+  B-051 onaysız başlayabilen tek madde ve Faz 3 zincirini (B-052/061/062/063) açıyor.
+
 ## 2026-12-06 — B-023 ✅: pubsub+invoke demoları Cyclone DDS üzerinden — Faz 2a kapandı (REQ-FUNC-03)
 - **Kanıt (canlı, çok süreçli):** pubsub senaryosu `MO_DDS_DOMAIN=42 --backend cyclone`
   (3 süreç, `--map` YOK — DDS kendi discovery'sini yapıyor): subscriber REGISTER→ACK→

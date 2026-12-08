@@ -5,9 +5,9 @@
 
 ## 📍 NEREDEYİZ
 
-**SIRADAKİ İŞ: B-042** — JSONL karar logu + backend stats JSON şeması → REQ-REP-01 (Faz 2c). B-023 ✅ 2026-12-06: pubsub+invoke demoları cyclone ile aynı senaryoyu geçirdi — **Faz 2a kapandı** (REQ-FUNC-03 ✅); cyclone QoS RELIABLE+TRANSIENT_LOCAL+KEEP_ALL, czmq'sız `demo/pthread_actor` shim'i, demo bekleme döngüleri, `MO_DDS_DOMAIN` ile domain seçimi.
-*Gerekçe:* Faz 2a'dan çıkan tek bağımsız madde bu — B-043/B-030 vendor zinciri ağır ve B-051/B-052 (dondurulmuş API + REST) B-042'nin gerçek sayaç/olay altyapısına yaslanıyor; vtable sarmalayıcısının tx/rx'i ZMQ'da hep 0 (mesajlar `mal_ctx` üzerinden akıyor — B-023 kanıtında yeniden ölçüldü), alarm için gerçek sayaç şart.
-*İlk adım:* `mo.routing.decide`/`mo.routing.stats` event'lerini gerçek gönderim yoluna bağla (backend seçimi `mo_policy_decide`'den); tx/rx için `mal_ctx` tarafında gerçek sayaç koy — vtable sarmalayıcısının 0'ı değil; kabul: JSONL'de her gönderilen mesaj için karar satırı + pencere içi stats özeti, `check_logging.sh` benzeri canlı kanıt.
+**SIRADAKİ İŞ: B-051** — Facade C API (libmomaldds) → REQ-API-01 (Faz 3). B-042 ✅ 2026-12-08: `mo.routing.decide`/`mo.routing.stats` gerçek gönderim yolunda canlı (`scripts/check_routing.sh` rc=0) — **REQ-REP-01 ✅**, Faz 2c 2/3.
+*Gerekçe:* arayüz dondurulmadan önce sayaç/rapor şeklinin belli olması şartı (B-051'in tek bağımlılığı B-042) karşılandı. Sıra tablosundaki B-043/B-030/B-031 vendor zinciri **ağ indirme onayı bekliyor** (FastDDS + fastcdr + foonathan_memory — AGENTS.md "sormadan yapılmaz"; kullanıcıya soruldu, cevap bekleniyor); B-051 onaysız hemen başlayabilen tek madde ve B-052/B-061/062/063 zincirini açıyor.
+*İlk adım:* `include/momaldds/mo_maldds.h` — init/publish/subscribe/invoke/register; DDS/MAL tipleri sızmaz; Catch2 ile sözleşme testleri (TDD: önce kırmızı).
 
 **Doğrulanmış taban (2026-11-22):** `mo_unit_tests` **38 test case / 317 assertion** + encoding roundtrip + `tracking` + `vendor_complete` (`ctest` **4/4**) · **taze clone'dan** zmq ve cyclone ağaçları configure+build+ctest rc=0 · `scripts/check_logging.sh` rc=0 (12 JSONL kayıt, duplicate-key yok; UDP syslog collector'a 4 RFC 5424 kayıt) · `mo_router_probe` 6/6 senaryo + red yolu rc=3 · **Cyclone 0.10.5 in-tree derleniyor** (`lib/libddsc.a`, `T dds_create_participant`, 0 hata) · varsayılan ağaç etkilenmiyor · working tree temiz.
 
@@ -15,21 +15,20 @@
 
 | Sıra | ID | Bağımlılık | Boyut | Risk / not |
 |---|---|---|---|---|
-| 1 | [B-042](#b-042) | — (bugün başlanabilir) | M | gerçek sayaç `mal_ctx` tarafında, vtable'da değil |
+| 1 | [B-051](#b-051) | B-042 ✅ | L | arayüz dondurma işi; sayaç/rapor şekli B-042 ile belli |
 | 2 | [B-043](#b-043) | **B-023 ✅ + B-030** | M | bugün ölçülemez: tek transport derlemede |
-| 3 | [B-030](#b-030) | B-020 deseni ✅ | **XL** | en ağır vendor (fastcdr + foonathan_memory) |
+| 3 | [B-030](#b-030) | B-020 deseni ✅ | **XL** | en ağır vendor (fastcdr + foonathan_memory) — **ağ indirme onayı bekliyor** |
 | 4 | [B-031](#b-031) | B-030 | M | C++→C wrapper |
-| 5 | [B-051](#b-051) | B-042 | L | arayüz dondurma işi; erken yapılırsa yeniden kırılır |
-| 6 | [B-052](#b-052) | B-051 | M | cpp-httplib vendor (tek header) |
-| 7 | [B-061](#b-061) | B-051 | M | `find_package(moMalDDS)` paketleme |
-| 8 | [B-062](#b-062) | B-061 | S | clean-checkout offline doğrulama |
-| 9 | [B-063](#b-063) | B-061 | S | lisans derleme |
+| 5 | [B-052](#b-052) | B-051 | M | cpp-httplib vendor (tek header) |
+| 6 | [B-061](#b-061) | B-051 | M | `find_package(moMalDDS)` paketleme |
+| 7 | [B-062](#b-062) | B-061 | S | clean-checkout offline doğrulama |
+| 8 | [B-063](#b-063) | B-061 | S | lisans derleme |
 | ⛔ | [B-004](#b-004) | **root kurulum sizde** | S | tek paket: `mingw64-gcc-c++` |
 | — | [B-006](#b-006) | — | S | düşük: dosya ya derlenir ya kapsam dışı ilan edilir |
 
-## İlerleme: 18/29 → **62%** (Faz0 5/7 · Faz1 7/7 · Gözlem 1/1 · Faz2a 4/4 ✅ · Faz2b 0/2 · Faz2c 1/3 · Faz3 0/5) · 1 BLOCKED (B-004)
+## İlerleme: 19/29 → **66%** (Faz0 5/7 · Faz1 7/7 · Gözlem 1/1 · Faz2a 4/4 ✅ · Faz2b 0/2 · Faz2c 2/3 · Faz3 0/5) · 1 BLOCKED (B-004)
 
-Skor = tamamlanan madde / toplam madde. Her `[x]` kanıt, her açık madde `sonraki:` taşır (ikisi de `check_tracking.sh` tarafından denetlenir). Son güncelleme: 2026-12-06.
+Skor = tamamlanan madde / toplam madde. Her `[x]` kanıt, her açık madde `sonraki:` taşır (ikisi de `check_tracking.sh` tarafından denetlenir). Son güncelleme: 2026-12-08.
 
 ## Faz 0 — Temel zincir + vendor altyapısı  [5/7]
 - <a id="b-000"></a>- [x] **B-000** Dokümantasyon seti (PLAN/REQUIREMENTS/ARCHITECTURE/DEPLOY/VENDOR/CHANGELOG, karşılıklı linkli) → REQ-DOC-01 · *kanıt: bu dosyalar, 2026-11-21*
@@ -62,9 +61,9 @@ Skor = tamamlanan madde / toplam madde. Her `[x]` kanıt, her açık madde `sonr
 - <a id="b-030"></a>- [ ] **B-030** fastdds+fastcdr+foonathan_memory vendor + derleme → REQ-VEND-01 · *sonraki:* B-020'de oturttuğumuz vendor disiplinini tekrarla (3 kaynak, en ağırı); opsiyon `MO_TRANSPORT_DDS_FASTDDS` varsayılan OFF · bağımlılık: B-020 deseni (kod düzeyinde bağımsız)
 - <a id="b-031"></a>- [ ] **B-031** FastDDS backend (C wrapper); pubsub/invoke geçer → REQ-FUNC-04 · *sonraki:* FastDDS C++ API'si üstüne ince C wrapper (B-021'in `backend_ops` uygulamasıyla aynı sözleşme) · bağımlılık: B-030
 
-## Faz 2c — Policy + Raporlama  [1/3]
+## Faz 2c — Policy + Raporlama  [2/3]
 - <a id="b-041"></a>- [x] **B-041** Policy engine (eşik+tip kuralı+override+fallback), `mo_dds_router.json` → REQ-FUNC-05 · *kanıt: `include/momaldds/mo_policy.h` + `maldds/mo_policy.c` (saf, allocation'sız) + `maldds/mo_policy_config.c` (cJSON adapter) + `config/mo_dds_router.json` + `tools/mo_router_probe`. `ctest` → 38 test case / 317 assertion PASS; politika testleri (13 case / 106 assertion) sıra, eşik sınırı (8192 dahil), joker kural, QoS-3 reddi, sağlık/fallback ve "hiçbiri yoksa uydurma" davranışını kilitler. Probe ile gerçek dosya üzerinden 6 senaryo doğrulandı (small→cyclone, 49152→fastdds, kural→fastdds+reason, qos3→fastdds, unhealthy cyclone→fallback fell_back=1, override→zmq) + reddi yolu rc=3. Doküman: [docs/MO_ROUTER.md](docs/MO_ROUTER.md), SIEM kaydı `mo.routing.decide`. 2026-11-22*
-- <a id="b-042"></a>- [ ] **B-042** JSONL karar logu + backend stats JSON şeması → REQ-REP-01 · *kapsam notu: `mo_log` şeması ve sink'leri hazır (B-070) — buraya sadece `mo.routing.*` event'leri ve **gerçek sayaç kaynağı** eklenecek. Mevcut `tx/rx/errors` vtable sarmalayıcısının görüşü ve ZMQ'da hep 0 (mesajlar `mal_ctx` üzerinden akıyor); alarm kurmak için uygun değil, bkz. [docs/MO_LOG.md](docs/MO_LOG.md) §7.* · *sonraki:* `mo.routing.decide`/`mo.routing.stats` event'lerini gerçek gönderim yoluna bağla (backend seçimi `mo_policy_decide`'den); tx/rx için `mal_ctx` tarafında gerçek sayaç koy — vtable sarmalayıcısının 0'ı değil; kabul: JSONL'de her gönderilen mesaj için karar satırı + pencere içi stats özeti, `check_logging.sh` benzeri canlı kanıt*
+- <a id="b-042"></a>- [x] **B-042** JSONL karar logu + backend stats JSON şeması → REQ-REP-01 · *kanıt: `scripts/check_routing.sh build-zmq` → **rc=0: 10 decide + 6 stats kaydı, çift anahtar yok; pencere tx=10 rx=8** — üç rollü gerçek pubsub (broker+publisher+subscriber, OS-seçimli portlar + `--map`, `MO_ROUTER_WINDOW_SEC=1` + JSONL); katı denetim: decide tam alan kümesi + `Σ(stats.tx) == decide sayısı` + tx>0/rx>0. Bağlama: `demo/src/app_router.c` (süreç singleton'ı + note_tx/note_rx yardımcıları); not'lar port edilmiş CNES app dosyalarında GERÇEK gönderim/alım çağrılarının etrafında — latency çağrı çevresinde ölçülen CLOCK_MONOTONIC µs (rc<0 dahil sayılır); rx alım geri çağrı girişlerinde. İki fazlı kapanış: `stop()` son kısmi pencereyi log sink'leri kapanmadan flush eder, `shutdown()` actor'lar join edildikten sonra kilidi bırakır. Gerçek sayaç kaynağı uygulama seviyesindeki notlar; `mo_backend_t.stats` vtable'ın 0'ını aynalıyor — **vendor ağaçlarına dokunulmadı (0 satır)**. Birim guard'lar: `tests/test_router.cpp` **9 case / 109 assertion**; takım **55 case / 654 assertion**; `ctest` 5/5 (plain+zmq+cyclone matrisi); `check_logging.sh` rc=0 (regresyon yok); `scripts/verify.sh` YEŞİL rc=0. Invoke demosu da bağlandı ve elle doğrulandı (decide=3, INVOKE, tx/rx tutarlı) — script'in asgari kabulü pubsub. Dokümanlar: [docs/MO_ROUTER.md](docs/MO_ROUTER.md) §5-§6 (çalışma-zamanı bağlantısı + dürüst sınırlar), [docs/MO_LOG.md](docs/MO_LOG.md) §7 olay tablosu, ARCHITECTURE.md raporlama şeması. 2026-12-08*
 - <a id="b-043"></a>- [ ] **B-043** Boyut bazlı benchmark; eşik kalibrasyon raporu → REQ-FUNC-06 · *sonraki:* küçük/büyük mesaj için p50/p99 ölçüm aracı; 8192 B varsayılan eşiğinin kalibre edilip edilmediği raporlanır · **bağımlılık: B-020 + B-030** — tek transport varken karşılaştırma anlamsızdır (ZMQ'yaDDS eşik ayarlamıyoruz)*
 
 ## Faz 3 — API + Deploy  [0/5]

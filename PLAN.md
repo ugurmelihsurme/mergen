@@ -22,12 +22,12 @@
 | 1 | libzmq vendor, malzmq, `backend_ops.h` vtable, pubsub+invoke demoları, birim test altyapısı, sormadan-ilerleme + tıkanma yoklaması | 2 süreçli canlı demo | ✅ 7/7 | [B-010..016](BACKLOG.md#faz-1--zmq--backend-vtable) |
 | 2a | cyclonedds vendor, Cyclone backend smoke, maldds_core eşlemesi, demolar Cyclone'da | smoke ctest + aynı demo DDS üzerinden | ✅ 4/4 (B-020/B-021/B-022/B-023) | [B-020..023](BACKLOG.md#faz-2a--cyclone-backend) |
 | 2b | fastdds vendor + C wrapper backend | aynı demo FastDDS üzerinden | ⏳ 0/2 | [B-030..031](BACKLOG.md#faz-2b--fast-dds-backend) |
-| 2c | Policy engine + fallback + JSONL/JSON raporlama + benchmark | büyük/küçük mesaj otomatik yönlenir, JSONL kanıtı | 🔨 1/3 (B-041 ✅, B-042/043 açık) | [B-041..043](BACKLOG.md#faz-2c--policy--raporlama) |
+| 2c | Policy engine + fallback + JSONL/JSON raporlama + benchmark | büyük/küçük mesaj otomatik yönlenir, JSONL kanıtı | 🔨 2/3 (B-041/B-042 ✅, B-043 açık) | [B-041..043](BACKLOG.md#faz-2c--policy--raporlama) |
 | 3 | Facade C API, REST JSON (NiFi uyumlu), deploy paketleri | clean-checkout offline build + paket demosu | ⏳ 0/5 | [B-051..063](BACKLOG.md#faz-3--api--deploy) |
 
 Ek: [Gözlemlenebilirlik](BACKLOG.md#gözlemlenebilirlik-talep-sağlam-loglama--siem) (B-070 loglama, B-015 kapsamında test altyapısı) ✅ tamamlandı.
 
-**Sonraki iş: B-042** (JSONL karar logu + backend stats JSON şeması; REQ-REP-01 — gerçek tx/rx sayacı `mal_ctx` tarafında) — B-023 ✅ 2026-12-06 (pubsub+invoke demoları cyclone ile; Faz 2a kapandı, REQ-FUNC-03 ✅); gerekçe ve ilk adım [BACKLOG.md](BACKLOG.md) "📍 NEREDEYİZ" bölümünde.
+**Sonraki iş: B-051** (Facade C API — libmomaldds; REQ-API-01; DDS/MAL tipi sızmaz) — B-042 ✅ 2026-12-08 (`mo.routing.decide`/`stats` gerçek gönderim yolunda canlı; REQ-REP-01 ✅; Faz 2c 2/3); gerekçe ve ilk adım [BACKLOG.md](BACKLOG.md) "📍 NEREDEYİZ" bölümünde.
 
 ## Engeller ve yeniden planlama
 > 1 saat kuralı tetiklenince (`scripts/stall_check.sh` rc=2) buraya **bir satır** yazılır:
