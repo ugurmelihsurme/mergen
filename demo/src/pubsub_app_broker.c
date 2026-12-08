@@ -26,6 +26,8 @@
 #include "pubsub_app.h"
 #include "pubsub_app_broker.h"
 
+#include "app_router.h"
+
 #define MAX_SUBSCRIBER 10
 
 // state
@@ -230,7 +232,10 @@ int pubsub_app_register_ack(mal_endpoint_t *mal_endpoint,
     mal_message_t *init_message, mal_message_t *result_message, bool is_error_message) {
   int rc = 0;
   mal_message_init(result_message, TESTAREA_AREA_NUMBER, TESTAREA_AREA_VERSION, TESTAREA_TESTSERVICE_SERVICE_NUMBER, TESTAREA_TESTSERVICE_TESTMONITOR_OPERATION_NUMBER, MAL_INTERACTIONTYPE_PUBSUB, MAL_IP_STAGE_PUBSUB_REGISTER_ACK);
+  unsigned long long tx_t0 = mo_app_router_now_us();
   rc = mal_endpoint_return_operation(mal_endpoint, init_message, result_message, is_error_message);
+  /* B-042: report the real send attempt (latency = this call, µs monotonic). */
+  mo_app_router_note_tx(result_message, rc, mo_app_router_now_us() - tx_t0);
   return rc;
 }
 
@@ -242,7 +247,10 @@ int pubsub_app_deregister_ack(mal_endpoint_t *mal_endpoint,
     mal_message_t *init_message, mal_message_t *result_message, bool is_error_message) {
   int rc = 0;
   mal_message_init(result_message, TESTAREA_AREA_NUMBER, TESTAREA_AREA_VERSION, TESTAREA_TESTSERVICE_SERVICE_NUMBER, TESTAREA_TESTSERVICE_TESTMONITOR_OPERATION_NUMBER, MAL_INTERACTIONTYPE_PUBSUB, MAL_IP_STAGE_PUBSUB_DEREGISTER_ACK);
+  unsigned long long tx_t0 = mo_app_router_now_us();
   rc = mal_endpoint_return_operation(mal_endpoint, init_message, result_message, is_error_message);
+  /* B-042: report the real send attempt (latency = this call, µs monotonic). */
+  mo_app_router_note_tx(result_message, rc, mo_app_router_now_us() - tx_t0);
   return rc;
 }
 
@@ -254,7 +262,10 @@ int pubsub_app_publish_register_ack(mal_endpoint_t *mal_endpoint,
     mal_message_t *init_message, mal_message_t *result_message, bool is_error_message) {
   int rc = 0;
   mal_message_init(result_message, TESTAREA_AREA_NUMBER, TESTAREA_AREA_VERSION, TESTAREA_TESTSERVICE_SERVICE_NUMBER, TESTAREA_TESTSERVICE_TESTMONITOR_OPERATION_NUMBER, MAL_INTERACTIONTYPE_PUBSUB, MAL_IP_STAGE_PUBSUB_PUBLISH_REGISTER_ACK);
+  unsigned long long tx_t0 = mo_app_router_now_us();
   rc = mal_endpoint_return_operation(mal_endpoint, init_message, result_message, is_error_message);
+  /* B-042: report the real send attempt (latency = this call, µs monotonic). */
+  mo_app_router_note_tx(result_message, rc, mo_app_router_now_us() - tx_t0);
   return rc;
 }
 
@@ -266,7 +277,10 @@ int pubsub_app_publish_deregister_ack(mal_endpoint_t *mal_endpoint,
     mal_message_t *init_message, mal_message_t *result_message, bool is_error_message) {
   int rc = 0;
   mal_message_init(result_message, TESTAREA_AREA_NUMBER, TESTAREA_AREA_VERSION, TESTAREA_TESTSERVICE_SERVICE_NUMBER, TESTAREA_TESTSERVICE_TESTMONITOR_OPERATION_NUMBER, MAL_INTERACTIONTYPE_PUBSUB, MAL_IP_STAGE_PUBSUB_PUBLISH_DEREGISTER_ACK);
+  unsigned long long tx_t0 = mo_app_router_now_us();
   rc = mal_endpoint_return_operation(mal_endpoint, init_message, result_message, is_error_message);
+  /* B-042: report the real send attempt (latency = this call, µs monotonic). */
+  mo_app_router_note_tx(result_message, rc, mo_app_router_now_us() - tx_t0);
   return rc;
 }
 
@@ -279,7 +293,10 @@ int pubsub_app_notify(mal_endpoint_t *mal_endpoint, mal_message_t * message,
   int rc = 0;
   mal_message_init(message, TESTAREA_AREA_NUMBER, TESTAREA_AREA_VERSION, TESTAREA_TESTSERVICE_SERVICE_NUMBER, TESTAREA_TESTSERVICE_TESTMONITOR_OPERATION_NUMBER, MAL_INTERACTIONTYPE_PUBSUB, MAL_IP_STAGE_PUBSUB_NOTIFY);
   mal_message_set_transaction_id(message, initial_publish_register_tid);
+  unsigned long long tx_t0 = mo_app_router_now_us();
   rc = mal_endpoint_init_operation(mal_endpoint, message, consumer_uri, false);
+  /* B-042: report the real send attempt (latency = this call, µs monotonic). */
+  mo_app_router_note_tx(message, rc, mo_app_router_now_us() - tx_t0);
   return rc;
 }
 
@@ -316,6 +333,7 @@ int pubsub_app_broker_on_publish(void *self, mal_ctx_t *mal_ctx,
   int rc = 0;
 
   printf("\n### on_publish callback \n");
+  mo_app_router_note_rx(); /* B-042: real receive counter + window tick */
 
   //pubsub_app_broker_t *broker = (pubsub_app_broker_t *) self;
 
@@ -369,6 +387,7 @@ int pubsub_app_broker_on_register(void *self, mal_ctx_t *mal_ctx,
     mal_endpoint_t *mal_endpoint, mal_message_t *message) {
   int rc = 0;
   printf("==== pubsub_app_broker_on_register\n");
+  mo_app_router_note_rx(); /* B-042: real receive counter + window tick */
   pubsub_app_broker_t *broker = (pubsub_app_broker_t *) self;
 
   // Get response parameter.
@@ -423,6 +442,7 @@ int pubsub_app_broker_on_deregister(void *self, mal_ctx_t *mal_ctx,
     mal_endpoint_t *mal_endpoint, mal_message_t *message) {
   int rc = 0;
   printf("pubsub_app_broker_on_deregister\n");
+  mo_app_router_note_rx(); /* B-042: real receive counter + window tick */
    pubsub_app_broker_t *broker = (pubsub_app_broker_t *) self;
 
    // Get response parameter.
@@ -474,6 +494,7 @@ int pubsub_app_broker_on_publish_register(void *self, mal_ctx_t *mal_ctx,
     mal_endpoint_t *mal_endpoint, mal_message_t *message) {
   int rc = 0;
   printf("==== pubsub_app_broker_on_publish_register\n");
+  mo_app_router_note_rx(); /* B-042: real receive counter + window tick */
   pubsub_app_broker_t *broker = (pubsub_app_broker_t *) self;
 
   // Get response parameter.
@@ -523,6 +544,7 @@ int pubsub_app_broker_on_publish_deregister(void *self, mal_ctx_t *mal_ctx,
     mal_endpoint_t *mal_endpoint, mal_message_t *message) {
   int rc = 0;
   printf("==== pubsub_app_broker_on_publish_deregister\n");
+  mo_app_router_note_rx(); /* B-042: real receive counter + window tick */
   pubsub_app_broker_t *broker = (pubsub_app_broker_t *) self;
 
   // Get response parameter.

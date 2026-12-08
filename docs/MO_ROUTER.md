@@ -1,6 +1,6 @@
-# MO_ROUTER — yönlendirme politikası (B-041)
+# MO_ROUTER — yönlendirme politikası (B-041) + raporlama (B-042)
 
-> Üst doküman: [PLAN.md](../PLAN.md) · Mimari: [ARCHITECTURE.md](../ARCHITECTURE.md#policy-engine-faz-2c) · API: [`include/momaldds/mo_policy.h`](../include/momaldds/mo_policy.h) · Config: [`config/mo_dds_router.json`](../config/mo_dds_router.json) · Testler: `tests/test_policy.cpp`, `tests/test_policy_config.cpp` · Araç: `tools/mo_router_probe`
+> Üst doküman: [PLAN.md](../PLAN.md) · Mimari: [ARCHITECTURE.md](../ARCHITECTURE.md#policy-engine-faz-2c) · API: [`include/momaldds/mo_policy.h`](../include/momaldds/mo_policy.h) + [`include/momaldds/mo_router.h`](../include/momaldds/mo_router.h) · Config: [`config/mo_dds_router.json`](../config/mo_dds_router.json) · Testler: `tests/test_policy.cpp`, `tests/test_policy_config.cpp`, `tests/test_router.cpp` · Araç: `tools/mo_router_probe` · Canlı kanıt: `scripts/check_routing.sh`
 
 ## 1. Neden saf fonksiyon
 
@@ -99,13 +99,83 @@ MO_LOG_FORMAT=json ./build-zmq/tools/mo_router_probe --size 49152
  "msg":"policy chose fastdds (size_threshold)"}
 ```
 
-## 5. Bilinen sınırlar (dürüstçe)
+## 5. Çalışma-zamanı bağlantısı (B-042)
 
-- **Karar ≠ kayıt.** Bu modül mesajı taşımaz, latency/status alanlarını üretmez; bunlar
-  gerçek gönderim yolunda (B-042) eklenecek. Kayıt şeması şimdiden sabit.
+B-041 saf karar motorunu teslim etmişti; B-042 bunu demo süreçlerinin **gerçek
+gönderim yoluna** bağlar. Vendor ağacına (`ccsdsmo_malc_plusdds/**`) dokunulmaz —
+kayıt noktası, bir mesajın backende verildiği (ya da ondan alındığı) yerdir:
+
+```
+demo/src/mo_pubsub_demo.c ─ mo_app_router_start(backend_name, g_backend)   ← actor'lar doğmadan
+    │                        (config: MO_ROUTER_CONFIG env ya da build-zamanı
+    │                         varsayılan config/mo_dds_router.json)
+    ├─ app dosyaları (pubsub_app_*.c, invoke_app_*.c)
+    │    her testarea/mal çağrısının etrafında:
+    │    t0 = mo_app_router_now_us()          (CLOCK_MONOTONIC µs)
+    │    rc = <gerçek gönderim/alım>
+    │    mo_app_router_note_tx(msg, rc, now_us - t0)   /  note_rx()
+    │
+    └─ kapanış (B-023 tek çıkış kuralı):
+         mo_app_router_stop()     ← mo_app_log_stop'tan ÖNCE: son kısmi pencere
+         │                           flush edilir, instance detachment
+         mo_app_log_stop()         ← sink'ler kapanır
+         mo_app_destroy_actor() ×N ← actor thread'leri join edilir
+         mo_backend_destroy()
+         mo_app_router_shutdown()  ← EN SON: router kilidi serbest bırakılır
+```
+
+Tasarım kararları:
+
+- **İki fazlı kapanış:** `stop()` ile son `mo.routing.stats` penceresi açık sink'lere
+  basılır; actor thread'leri join edilene kadar `g_started` bayrağı notları no-op'a
+  çevirir (bırakılmış bir mutex'i kilitlemek UB olurdu). `shutdown()` kilidi, her şey
+  bittikten sonra bırakır.
+- **Tek slot:** her demo tam bir backend yaratır; router'a yalnızca o canlı backend
+  kaydedilir (`mo_router_add_backend(name, backend)`), notlar bu adı atfeder. NULL
+  backend'li slotlar stats aynalayamaz; policy ayrışması (§6) zaten belgelidir.
+- **Broker ack/notify'ları da gönderim denemesidir** → onlar da `note_tx`'e bağlanır
+  (`mal_endpoint_return_operation` / `mal_endpoint_init_operation` sarmalları). Hata
+  yolu (`on_notify_error`) diff'i dar tutmak için atlandı.
+
+### Kanıt: `scripts/check_routing.sh`
+
+Üç rollü gerçek pubsub senaryosu (broker + publisher + subscriber, dört OS-seçimli
+port, `--map` ile gerçek yanıt yönlendirmesi) `MO_ROUTER_WINDOW_SEC=1` + JSONL log
+dosyasıyla çalıştırılır; dosya satır satır denetlenir:
+
+1. her `mo.routing.decide` kaydı **katı** JSON (çift anahtar reddi) ve tam alan kümesi:
+   `backend, policy_backend, decision, reason, fell_back, size_bytes, interaction,
+   msg_id, latency_us, status`;
+2. ≥1 `mo.routing.stats` pencere özeti;
+3. tutarlılık: `Σ(stats.tx) == decide sayısı` (her sayılan gönderim denemesi tam bir
+   karar üretir), `tx > 0`, `rx > 0`.
+
+Örnek kayıtlar (testarea trafiği: area=200 → type_rule eşleşmez, karar boyut
+eşiğinden; politika cyclone der, taşıyıcı zmq — §6'daki ayrışmanın canlı kanıtı):
+
+```json
+{"severity":"INFO","event":"mo.routing.decide","backend":"zmq","policy_backend":"cyclone",
+ "decision":"size_threshold","reason":"","fell_back":"0","size_bytes":"16","area":"200",
+ "service":"1","operation":"6","qos":"1","interaction":"PUBSUB","msg_id":"0",
+ "latency_us":"38","status":"ok","msg":"sent message on zmq (size_threshold)"}
+{"severity":"INFO","event":"mo.routing.stats","backend":"zmq","state":"healthy",
+ "tx":"1","rx":"2","errors":"0","p50_us":"23","p99_us":"23","fallback_events":"0",
+ "window_sec":"1","msg":"backend zmq: window closed"}
+```
+
+Aynı desen invoke demosunda da doğrulandı (consumer→provider `INVOKE` + provider'dan
+ack/response; `decide=3, win_tx=3, win_rx=3`).
+
+## 6. Bilinen sınırlar (dürüstçe)
+
+- ~~**Karar ≠ kayıt.**~~ **B-042'de teslim edildi:** karar kaydı (`mo.routing.decide`)
+  ve pencere özeti (`mo.routing.stats`) gerçek gönderim yolunda üretiliyor — bkz. §5.
+  `reason` alanı henüz her daldan anlamlı dolmamaktadır (boyut eşiği dalında boş).
 - **Config'te "enabled" olmak, backend'in var olduğu anlamına gelmez.** Cyclone ve Fast DDS
   henüz vendor edilmedi (B-020/B-030). Router entegrasyonu, karar verilen backend'i
   **kayıtlı backend'lerle** kesiştirmek zorunda; probe bunu bilerek yapmaz (config'i denetler).
+  Demo yalnızca kendi canlı backend'ini kaydettiği için `policy_backend != backend`
+  ayrışması normaldir (§5'teki örnek kayıt bunu gösterir).
 - **Discovery düzlemleri ayrıdır:** politika uygulama-içi yönlendirmedir; karşı uçlar her iki
   taşıyıcıyı dinlemeli ya da bir köprü düğümü kurulmalı (ARCHITECTURE "Policy Engine").
 - Eşik (8192 B) **kalibre edilmemiştir** — B-043 benchmark'ı bu sayıyı ölçümle değiştirecek.

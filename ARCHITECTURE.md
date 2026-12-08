@@ -78,7 +78,7 @@ yalnız kayıtlı subscriber'ları NOTIFY eder. QoS: RELIABLE + TRANSIENT_LOCAL 
 yazıyor; varsayılan best-effort/volatile örneği sessizce düşürür (B-023 kök-nedeni).
 Çıkışta (Ctrl-C) backend tx/rx/error sayaçları basılır → B-042 JSONL raporlamasının örneğidir.
 
-## Policy Engine (Faz 2c — **B-041 tamamlandı**)
+## Policy Engine (Faz 2c — **B-041/B-042 tamamlandı**)
 Karar sinyalleri (öncelik sırası): **explicit override → tip kuralı (area/service/operation) → boyut eşiği (default 8192 B) → QoS kısıtı → sağlık/fallback**.
 Implementasyon: `include/momaldds/mo_policy.h` + `maldds/mo_policy.c` (saf mantık, testli) + `maldds/mo_policy_config.c` (cJSON adapter) + `tools/mo_router_probe` (inceleme aracı). Ayrıntı ve gerçek çıktılar: **[docs/MO_ROUTER.md](docs/MO_ROUTER.md)**.
 Config `config/mo_dds_router.json`:
@@ -96,7 +96,7 @@ Config `config/mo_dds_router.json`:
 }
 ```
 Sıkılık kuralları: bilinmeyen anahtar yok sayılır; tipi yanlış bilinen anahtar **reddedilir** (mesaj anahtarı söyler); `backends` bölümü varsayılan tabloyu **değiştirir**; kural yalnız tanımlı backend'e işaret edebilir; tablolar kırpılmaz. `override_backend="auto"` = tercih yok (HTTP/JSON çağrıları için).
-**Bilinen sınır:** Cyclone ve FastDDS discovery düzlemleri ayrıdır; otomatik seçim uygulama içi yönlendirmedir — karşı uçlar ya her iki transportu da dinler ya da köprü düğümü kurulur. Bu, fallback tasarımının 1. maddesi olarak dokümante. Ayrıca karar ≠ kayıt: config'te "enabled" olan bir backend'in binary'de kayıtlı olması ayrıca doğrulanmalı (router entegrasyonu, B-042).
+**Bilinen sınır:** Cyclone ve FastDDS discovery düzlemleri ayrıdır; otomatik seçim uygulama içi yönlendirmedir — karşı uçlar ya her iki transportu da dinler ya da köprü düğümü kurulur. Bu, fallback tasarımının 1. maddesi olarak dokümante. ~~Ayrıca karar ≠ kayıt~~ **B-042'de teslim edildi:** karar (`mo.routing.decide`) ve pencere özeti (`mo.routing.stats`) demo süreçlerinin gerçek gönderim yolunda üretiliyor; çalışma-zamanı bağlantısı ve canlı kanıt: [docs/MO_ROUTER.md §5](docs/MO_ROUTER.md#5-çalışma-zamanı-bağlantısı-b-042) (`scripts/check_routing.sh`).
 
 ## Raporlama şeması (REQ-REP-01)
 Karar kaydı (JSONL, mesaj başına 1 satır):

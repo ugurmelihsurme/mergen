@@ -26,6 +26,8 @@
 #include "pubsub_app.h"
 #include "pubsub_app_mysubscriber.h"
 
+#include "app_router.h"
+
 // state
 struct _pubsub_app_mysubscriber_t {
   mal_uri_t *broker_uri;
@@ -165,8 +167,11 @@ int pubsub_app_mysubscriber_initialize(void *self, mal_actor_t *mal_actor) {
 
   printf("\n\n-------------------- REGISTER -----------------\n\n");//NTA tmp
   printf("=== register send... broker_uri: %s\n", broker_uri);
+  unsigned long long tx_t0 = mo_app_router_now_us();
   rc = testarea_testservice_testmonitor_register(mal_actor_get_mal_endpoint(mal_actor),
       register_message, broker_uri);
+  /* B-042: report the real send attempt (latency = this call, µs monotonic). */
+  mo_app_router_note_tx(register_message, rc, mo_app_router_now_us() - tx_t0);
   if (rc < 0)
     return rc;
 
@@ -190,6 +195,7 @@ int pubsub_app_mysubscriber_testregister_ack(void *self, mal_ctx_t *mal_ctx,
     mal_endpoint_t *mal_endpoint, mal_message_t *message) {
   int rc = 0;
   printf("\n\n-------------------- REGISTER_ACK -----------------\n\n");//NTA tmp
+  mo_app_router_note_rx(); /* B-042: real receive counter + window tick */
 
   return rc;
 }
@@ -198,6 +204,7 @@ int pubsub_app_mysubscriber_testderegister_ack(void *self, mal_ctx_t *mal_ctx,
     mal_endpoint_t *mal_endpoint, mal_message_t *message) {
   int rc = 0;
   printf("\n\n-------------------- DEREGISTER_ACK -----------------\n\n");//NTA tmp
+  mo_app_router_note_rx(); /* B-042: real receive counter + window tick */
 
   // Wait for actor's completion
   zclock_sleep(1000);
@@ -250,8 +257,11 @@ int pubsub_app_mysubscriber_testderegister(void *self) {
     mal_encoder_cursor_destroy(subscriber->encoder, deregister_cursor);
 
     printf("=== deregister send... broker_uri: %s\n", subscriber->broker_uri);
+    unsigned long long tx_t0 = mo_app_router_now_us();
     rc = testarea_testservice_testmonitor_deregister(mal_actor_get_mal_endpoint(subscriber_actor),
         deregister_message, subscriber->broker_uri);
+    /* B-042: report the real send attempt (latency = this call, µs monotonic). */
+    mo_app_router_note_tx(deregister_message, rc, mo_app_router_now_us() - tx_t0);
     if (rc < 0)
       return rc;
 
@@ -267,6 +277,7 @@ int pubsub_app_mysubscriber_testnotify(void *self, mal_ctx_t *mal_ctx,
   pubsub_app_mysubscriber_t *subscriber = (pubsub_app_mysubscriber_t *) self;
 
   printf("\n\n-------------------- NOTIFY -----------------\n\n");//NTA tmp
+  mo_app_router_note_rx(); /* B-042: real receive counter + window tick */
 
   printf("#### pubsub_app_mysubscriber_testnotify: %d, %d\n",
       mal_message_get_interaction_stage(message),

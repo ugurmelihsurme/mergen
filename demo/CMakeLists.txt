@@ -5,12 +5,14 @@
 #   - cyclone tree:  demo/pthread_actor shim (same mal_actor API, no czmq)
 if(MO_TRANSPORT_ZMQ OR MO_TRANSPORT_DDS_CYCLONE)
   # Shared demo helpers: CLI map parsing (map_args), orderly actor teardown
-  # (app_shutdown) and the lifecycle logging choreography (app_log). Compiled
-  # into each executable — both are separate binaries and the helpers are a
-  # handful of functions, so a library would only add indirection.
+  # (app_shutdown), the lifecycle logging choreography (app_log) and the
+  # router reporting glue (app_router, B-042). Compiled into each executable —
+  # both are separate binaries and the helpers are a handful of functions, so
+  # a library would only add indirection.
   add_executable(mo_pubsub_demo
       src/mo_pubsub_demo.c
       src/map_args.c
+      src/app_router.c
       src/app_shutdown.c
       src/app_log.c
       src/pubsub_app_broker.c
@@ -22,6 +24,7 @@ if(MO_TRANSPORT_ZMQ OR MO_TRANSPORT_DDS_CYCLONE)
   add_executable(mo_invoke_demo
       src/mo_invoke_demo.c
       src/map_args.c
+      src/app_router.c
       src/app_shutdown.c
       src/app_log.c
       src/invoke_app_myprovider.c
@@ -48,6 +51,11 @@ if(MO_TRANSPORT_ZMQ OR MO_TRANSPORT_DDS_CYCLONE)
   foreach(demo mo_pubsub_demo mo_invoke_demo)
     target_include_directories(${demo} PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/include
+    )
+    # B-042: absolute default router-config path so the demos find the policy
+    # file from any working directory (MO_ROUTER_CONFIG env still overrides).
+    target_compile_definitions(${demo} PRIVATE
+        MO_ROUTER_DEFAULT_CONFIG="${CMAKE_SOURCE_DIR}/config/mo_dds_router.json"
     )
     target_link_libraries(${demo} PRIVATE
         mo_dds          # brings the backend registry (B-012) + mal/malbinary

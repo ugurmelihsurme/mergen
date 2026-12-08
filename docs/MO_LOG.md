@@ -73,7 +73,8 @@ Her kayıtta şu alanlar vardır (üç formatta da aynı anlamlarla):
 | `mo.transport.backend.start_failed` | ERR | `maldds/backend_zmq.c` | `backend`, `rc` |
 | `mo.transport.backend.stop` | NOTICE | `maldds/backend_zmq.c` | `backend` |
 | `mo.transport.route.unmapped` | WARNING | `maldds/backend_zmq.c` | `uri`, `port`, `reason` — **çok süreçli çalışmada `--map` eksikse trafiğin sessizce kendi portuna dönmesinin tek göstergesi** |
-| `mo.routing.decide` | INFO (redd: WARNING) | `tools/mo_router_probe.c` (B-041; router entegrasyonu B-042) | `backend`, `decision` (`override/type_rule/size_threshold/qos/fallback/unavailable`), `reason`, `size_bytes`, `area`, `service`, `operation`, `qos`, `override`, `fell_back` — **yönlendirme kararlarının sorgulanabilir kalıtı** |
+| `mo.routing.decide` | INFO (redd: WARNING) | `maldds/mo_router_emit.c` (B-042; demo gönderim yolu `demo/src/app_router.c` üzerinden besler) | `backend` (gerçek taşıyıcı), `policy_backend` (motorun tercihi), `decision` (`override/type_rule/size_threshold/qos/fallback/unavailable`), `reason`, `size_bytes`, `area`, `service`, `operation`, `qos`, `interaction`, `msg_id`, `latency_us`, `status`, `fell_back` — **yönlendirme kararlarının sorgulanabilir kalıtı** |
+| `mo.routing.stats` | INFO | `maldds/mo_router_emit.c` (B-042; pencere kapanışı + süreç sonu flush) | `backend`, `state`, `tx`, `rx`, `errors`, `p50_us`, `p99_us`, `fallback_events`, `window_sec` — **pencere bazlı sağlık özeti** |
 | `mo.routing.probe` | DEBUG | `tools/mo_router_probe.c` | config özeti (backend/kural/eşik sayısı) |
 | `mo.log.unnamed` | — | formatter | `event` geçilmemişse placeholder |
 
@@ -152,7 +153,7 @@ Kurallar:
 - **Canlı bağlantı kontrolü:** `scripts/check_logging.sh [build-dir]` — üç rolü gerçekten çalıştırır, yazılan JSON'u satır satır parse edip **çift anahtar** avlar, sonra UDP collector açıp RFC 5424 kayıtlarının gerçekten teslim edildiğini doğrular (SIEM olmadan SIEM testi). Portlar OS'tan alınır, paralel çalışmaya izin verir; deploy sonrası smoke test olarak da çalıştırılabilir.
 
 Bilinen sınırlar (bilinçli):
-- **`stats` (`tx/rx/errors`) vtable sarmalayıcısının görüşüdür.** ZMQ backend'de mesajlar `mal_ctx` üzerinden doğrudan aktığı için sayaçlar şu an `0` döner — `mo.process.stop` kaydındaki `stats` alanına bakıp "düğüm sessiz" alarmı **kurmayın**. Gerçek sayaç kaynağı B-042'de malzmq/mal_ctx seviyesinden beslenecek (o zamana kadar sessizlik tespiti `mo.process.stop` yokluğuyla değil, collector tarafındaki ingest boşluğuyla yapılır).
+- **`stats` (`tx/rx/errors`) iki kaynaktır.** ZMQ backend'de mesajlar `mal_ctx` üzerinden doğrudan aktığı için vtable sarmalayıcısının kendi görüşü hâlâ `0` döner; gerçek sayaçlar B-042'de uygulama seviyesindeki gönderim yolu notlarından (`mo_app_router_note_tx/rx` → `mo_backend_t.stats`) beslenir — `mo.process.stop` kaydı artık gerçek tx/rx gösterir. Bu, yalnızca demo süreçlerinin notladığı yolları kapsar: vendor içindeki başka bir gönderim yolu notlanmazsa sayaçlar onu görmez (sessizlik tespiti hâlâ collector tarafındaki ingest boşluğuyla yapılabilir).
 - **Kayıt başına flush** → yüksek mesaj hızında disk I/O ölçümü Faz 2c benchmark'ına bağlanmalı (gerekirse batch/async sink).
 - syslog sink **best-effort**'tur (UDP kaybolabilir; TCP'de collector düşerse kayıt düşer). Güvenilebilir teslim (persistent queue / RELP) kapsam dışı — SIEM tarafının collector'ı buna göre seçilmeli.
 - TLS (RFC 5425 / 6514) **yok**; kapalı ağda genellikle syslog-ng/collector tarafında tünellenir.

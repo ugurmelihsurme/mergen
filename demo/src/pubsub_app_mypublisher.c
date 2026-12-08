@@ -26,6 +26,8 @@
 #include "pubsub_app.h"
 #include "pubsub_app_mypublisher.h"
 
+#include "app_router.h"
+
 // state
 struct _pubsub_app_mypublisher_t {
   mal_uri_t *broker_uri;
@@ -165,7 +167,11 @@ int pubsub_app_mypublisher_initialize(void *self, mal_actor_t *mal_actor) {
   mal_endpoint_t *mal_endpoint = mal_actor_get_mal_endpoint(mal_actor);
 
   // send publish_register
+  unsigned long long tx_t0 = mo_app_router_now_us();
   rc = testarea_testservice_testmonitor_publish_register(mal_endpoint, publish_register_message, broker_uri);
+  /* B-042: report the real send attempt (latency = this call, µs monotonic). */
+  mo_app_router_note_tx(publish_register_message, rc,
+                        mo_app_router_now_us() - tx_t0);
   if (rc < 0)
     return rc;
 
@@ -224,7 +230,11 @@ int pubsub_app_mypublisher_deregister(void *self) {
   mal_encoder_cursor_destroy(publisher->encoder, cursor_pubdereg);
 
   // send publish_deregister
+  unsigned long long tx_t0 = mo_app_router_now_us();
   rc = testarea_testservice_testmonitor_publish_deregister(mal_endpoint, publish_deregister_message, broker_uri);
+  /* B-042: report the real send attempt (latency = this call, µs monotonic). */
+  mo_app_router_note_tx(publish_deregister_message, rc,
+                        mo_app_router_now_us() - tx_t0);
   if (rc < 0)
     return rc;
 
@@ -309,8 +319,11 @@ int pubsub_app_mypublisher_publish(void *self) {
   long initial_publish_register_tid = mal_message_get_transaction_id(publish_message);
 
   //Publish
+  unsigned long long tx_t0 = mo_app_router_now_us();
   rc = testarea_testservice_testmonitor_publish(mal_actor_get_mal_endpoint(publisher_actor),
       publish_message, broker_uri, initial_publish_register_tid);
+  /* B-042: report the real send attempt (latency = this call, µs monotonic). */
+  mo_app_router_note_tx(publish_message, rc, mo_app_router_now_us() - tx_t0);
   if (rc < 0)
     return rc;
 

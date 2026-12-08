@@ -22,6 +22,7 @@
 
 #include "momaldds/backend_ops.h"
 #include "app_log.h"
+#include "app_router.h"
 #include "app_shutdown.h"
 #include "map_args.h"
 #include "malbinary_encoder.h"
@@ -238,6 +239,10 @@ int main(int argc, char **argv) {
     return 1;
   }
 
+  /* B-042: start the reporting router before any actor thread exists — the
+   * app files note every send/recv through it (see demo/src/app_router.c). */
+  mo_app_router_start(backend_name, g_backend);
+
   mal_ctx = mo_backend_get_mal_ctx(g_backend);
   provider_uri = mal_ctx_create_uri(mal_ctx, "pubsub_app/myprovider");
   consumer_uri = mal_ctx_create_uri(mal_ctx, "pubsub_app/myconsumer");
@@ -278,6 +283,9 @@ int main(int argc, char **argv) {
          (unsigned long long)g_backend->stats.tx_messages,
          (unsigned long long)g_backend->stats.rx_messages,
          (unsigned long long)g_backend->stats.errors);
+  /* B-042: the final partial stats window must reach the log sinks while
+   * they are still open — flush before mo_app_log_stop() closes them. */
+  mo_app_router_stop();
   mo_app_log_stop("mo_pubsub_demo", role, &g_backend->stats);
 
   /* Actors live on the mal_ctx owned by the backend: reap them first. A role
@@ -289,5 +297,7 @@ int main(int argc, char **argv) {
 
   mo_backend_destroy(g_backend);
   g_backend = NULL;
+  /* B-042: every actor thread is joined now — safe to release the router. */
+  mo_app_router_shutdown();
   return 0;
 }

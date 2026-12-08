@@ -26,6 +26,8 @@
 #include "invoke_app.h"
 #include "invoke_app_myconsumer.h"
 
+#include "app_router.h"
+
 // state
 struct _invoke_app_myconsumer_t {
   mal_uri_t *provider_uri;
@@ -158,7 +160,10 @@ int invoke_app_myconsumer_initialize(void *self, mal_actor_t *mal_actor) {
     return rc;
 
   printf("invoke_app_myconsumer: invoke message\n");
+  unsigned long long tx_t0 = mo_app_router_now_us();
   rc = testarea_testservice_testinvoke_invoke(mal_actor_get_mal_endpoint(mal_actor), message, provider_uri);
+  /* B-042: report the real send attempt (latency = this call, µs monotonic). */
+  mo_app_router_note_tx(message, rc, mo_app_router_now_us() - tx_t0);
   if (rc < 0)
     return rc;
 
@@ -185,6 +190,7 @@ int invoke_app_myconsumer_testarea_testservice_testinvoke_ack(
 
   printf("#### invoke_app_myconsumer, testinvoke_ack: %d, %d\n",
       mal_message_get_interaction_stage(message), mal_message_is_error_message(message));
+  mo_app_router_note_rx(); /* B-042: real receive counter + window tick */
 
   printf("destroy MAL result message\n");
   mal_message_destroy(&message, mal_ctx);
@@ -203,6 +209,7 @@ int invoke_app_myconsumer_testarea_testservice_testinvoke_response(
 
   printf("#### invoke_app_myconsumer, testinvoke_response: %d, %d\n",
 			mal_message_get_interaction_stage(message), mal_message_is_error_message(message));
+  mo_app_router_note_rx(); /* B-042: real receive counter + window tick */
 
 	// Get response parameter.
 

@@ -185,7 +185,7 @@ int mo_router_load_config(const char *path, mo_policy_config_t *cfg,
  * policy engine (health from the windowed counters), emits one
  * `mo.routing.decide` record (backend = what actually carried the message,
  * policy_backend = what the engine chose — they diverge when the process
- * only registers one backend, MO_ROUTER.md §5), counts the real tx (and an
+ * only registers one backend, MO_ROUTER.md §6), counts the real tx (and an
  * error on failure), mirrors into mo_backend_t.stats, and ticks the window
  * (an expired window emits one `mo.routing.stats` per registered backend).
  * r NULL / not inited / unknown name -> no-op. */

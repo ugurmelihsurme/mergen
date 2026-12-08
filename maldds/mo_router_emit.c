@@ -12,7 +12,7 @@
  *     is guarded by mo_log_enabled, so a logging-less build still counts;
  *   - the decide record carries backend (what actually carried the message)
  *     AND policy_backend (what the engine chose) — they diverge when the
- *     process registers only one backend (docs/MO_ROUTER.md §5);
+ *     process registers only one backend (docs/MO_ROUTER.md §6);
  *   - window_start_us == 0 means "not started yet": the first note opens
  *     the window instead of emitting a bogus first record.
  *

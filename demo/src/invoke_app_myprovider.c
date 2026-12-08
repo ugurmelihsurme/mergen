@@ -26,6 +26,8 @@
 #include "invoke_app.h"
 #include "invoke_app_myprovider.h"
 
+#include "app_router.h"
+
 // state
 struct _invoke_app_myprovider_t {
   mal_encoder_t *encoder;
@@ -73,6 +75,7 @@ int invoke_app_myprovider_testarea_testservice_testinvoke(
   int rc = 0;
 
   printf("### invoke_app_myconsumer, testinvoke: URI To=%s\n", mal_message_get_uri_to(message));
+  mo_app_router_note_rx(); /* B-042: real receive counter + window tick */
 
   invoke_app_myprovider_t *provider = (invoke_app_myprovider_t *) self;
 
@@ -121,7 +124,10 @@ int invoke_app_myprovider_testarea_testservice_testinvoke(
   mal_message_set_body_length(ack_message, 0);
 
   printf("AF: invoke_app_myprovider: handler send ACK\n");
+  unsigned long long tx_t0 = mo_app_router_now_us();
   rc = testarea_testservice_testinvoke_invoke_ack(mal_endpoint, message, ack_message, (0 != 0));
+  /* B-042: report the real send attempt (latency = this call, µs monotonic). */
+  mo_app_router_note_tx(ack_message, rc, mo_app_router_now_us() - tx_t0);
   printf("AF: invoke_app_myprovider: handler ACK sent\n");
 
   printf("destroy MAL result message\n");
@@ -172,7 +178,10 @@ int invoke_app_myprovider_testarea_testservice_testinvoke(
   mal_encoder_cursor_destroy(provider->encoder, cursor_r);
 
   printf("AF: invoke_app_myprovider: handler send RESPONSE\n");
+  unsigned long long tx_t1 = mo_app_router_now_us();
   rc = testarea_testservice_testinvoke_invoke_response(mal_endpoint, message, result_message, (0 != 0));
+  /* B-042: report the real send attempt (latency = this call, µs monotonic). */
+  mo_app_router_note_tx(result_message, rc, mo_app_router_now_us() - tx_t1);
   printf("AF: invoke_app_myprovider: handler RESPONSE sent\n");
 
   printf("destroy parameter_0: \n");
