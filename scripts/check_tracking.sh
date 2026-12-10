@@ -9,10 +9,10 @@
 # Checks:
 #   1. header "N/M -> **P%**" matches the items that actually exist
 #   2. every section header "[done/total]" matches its items
-#   3. every "[x]" item carries a "kanıt:" (acceptance rule: no evidence, no DONE)
-#   4. every "[ ]" item carries a "sonraki:" (no item without a next step)
+#   3. every "[x]" item carries an "evidence:" (acceptance rule: no evidence, no DONE)
+#   4. every "[ ]" item carries a "next:" (no item without a next step)
 #   5. every item has a stable "<a id="b-NNN">" anchor (other docs link to it)
-#   6. "SIRADAKİ İŞ" names an item that is still open
+#   6. "NEXT TASK" names an item that is still open
 #   7. REQUIREMENTS rows agree with BACKLOG: ✅ <=> all linked items are [x]
 #
 # Exit: 0 = consistent, 1 = inconsistent. Usage: check_tracking.sh [root]
@@ -46,12 +46,12 @@ if [ "$n_total" -eq 0 ]; then
 fi
 
 # ------------------------------------------------------- header: N/M -> **P%**
-header=$(grep -m1 -E '^## İlerleme: [0-9]+/[0-9]+' "$BACKLOG" || true)
+header=$(grep -m1 -E '^## Progress: [0-9]+/[0-9]+' "$BACKLOG" || true)
 if [ -z "$header" ]; then
-    bad "no '## İlerleme: N/M' header line in BACKLOG.md"
+    bad "no '## Progress: N/M' header line in BACKLOG.md"
 else
-    h_done=$(printf '%s' "$header" | sed -E 's|^## İlerleme: ([0-9]+)/.*|\1|')
-    h_total=$(printf '%s' "$header" | sed -E 's|^## İlerleme: [0-9]+/([0-9]+).*|\1|')
+    h_done=$(printf '%s' "$header" | sed -E 's|^## Progress: ([0-9]+)/.*|\1|')
+    h_total=$(printf '%s' "$header" | sed -E 's|^## Progress: [0-9]+/([0-9]+).*|\1|')
     h_pct=$(printf '%s' "$header" | sed -nE 's|.*\*\*([0-9]+)%.*|\1|p')
 
     if [ "$h_done" != "$n_done" ] || [ "$h_total" != "$n_total" ]; then
@@ -98,10 +98,10 @@ fi
 missing_evidence=""
 while IFS= read -r line; do
     id=$(printf '%s' "$line" | grep -oE '\*\*B-[0-9]+\*\*' | head -1 | tr -d '*')
-    printf '%s' "$line" | grep -q 'kanıt:' || missing_evidence="$missing_evidence $id"
+    printf '%s' "$line" | grep -q 'evidence:' || missing_evidence="$missing_evidence $id"
 done < <(grep -E '\[x\] \*\*B-[0-9]+\*\*' "$BACKLOG")
 if [ -n "$missing_evidence" ]; then
-    bad "marked [x] without 'kanıt:' (evidence is the acceptance rule):$missing_evidence"
+    bad "marked [x] without 'evidence:' (evidence is the acceptance rule):$missing_evidence"
 else
     ok "every [x] item carries evidence"
 fi
@@ -109,10 +109,10 @@ fi
 missing_next=""
 while IFS= read -r line; do
     id=$(printf '%s' "$line" | grep -oE '\*\*B-[0-9]+\*\*' | head -1 | tr -d '*')
-    printf '%s' "$line" | grep -q 'sonraki:' || missing_next="$missing_next $id"
+    printf '%s' "$line" | grep -q 'next:' || missing_next="$missing_next $id"
 done < <(grep -E '\[ \] \*\*B-[0-9]+\*\*' "$BACKLOG")
 if [ -n "$missing_next" ]; then
-    bad "open without 'sonraki:' (every open item must say what happens next):$missing_next"
+    bad "open without 'next:' (every open item must say what happens next):$missing_next"
 else
     ok "every open item carries a next step"
 fi
@@ -129,28 +129,28 @@ else
     ok "every item has an anchor"
 fi
 
-# ------------------------------------------ "SIRADAKİ İŞ" must name an open item
-next_line=$(grep -m1 'SIRADAKİ İŞ' "$BACKLOG" || true)
+# ------------------------------------------ "NEXT TASK" must name an open item
+next_line=$(grep -m1 'NEXT TASK' "$BACKLOG" || true)
 if [ -z "$next_line" ]; then
-    bad "BACKLOG has no 'SIRADAKİ İŞ' line — state the next step once, at the top"
+    bad "BACKLOG has no 'NEXT TASK' line — state the next step once, at the top"
 else
     next_id=$(printf '%s' "$next_line" | grep -oE 'B-[0-9]+' | head -1 || true)
     if [ -z "$next_id" ]; then
-        bad "'SIRADAKİ İŞ' does not name an item id"
+        bad "'NEXT TASK' does not name an item id"
     elif printf '%s\n' "$done_ids" | grep -qx "$next_id"; then
-        bad "'SIRADAKİ İŞ' points at $next_id, which is already [x]"
+        bad "'NEXT TASK' points at $next_id, which is already [x]"
     elif ! printf '%s\n' "$todo_ids" | grep -qx "$next_id"; then
-        bad "'SIRADAKİ İŞ' points at $next_id, which does not exist"
+        bad "'NEXT TASK' points at $next_id, which does not exist"
     else
         ok "next step is $next_id (open)"
     fi
 fi
 
-# ------------------------------- PLAN.md "Sonraki iş" must agree with BACKLOG
+# ------------------------------- PLAN.md "Next task" must agree with BACKLOG
 if [ -n "$next_line" ] && [ -n "${next_id:-}" ]; then
-    plan_line=$(grep -m1 -E '\*\*Sonraki iş: B-[0-9]+' "$ROOT/PLAN.md" || true)
+    plan_line=$(grep -m1 -E '\*\*Next task: B-[0-9]+' "$ROOT/PLAN.md" || true)
     if [ -z "$plan_line" ]; then
-        bad "PLAN.md has no 'Sonraki iş' line — the next step is declared in two places; both must exist and agree"
+        bad "PLAN.md has no 'Next task' line — the next step is declared in two places; both must exist and agree"
     else
         plan_id=$(printf '%s' "$plan_line" | grep -oE 'B-[0-9]+' | head -1)
         if [ "$plan_id" != "$next_id" ]; then
@@ -177,10 +177,10 @@ if [ -n "$mech_missing" ]; then
 else
     grep -q 'scripts/resume.sh' "$ROOT/AGENTS.md" \
         || bad "AGENTS.md must point at scripts/resume.sh (the entry point)"
-    grep -q 'Yeniden planlama' "$ROOT/AGENTS.md" \
+    grep -q 'Replanning' "$ROOT/AGENTS.md" \
         || bad "AGENTS.md must document the replan procedure (one-hour rule)"
-    grep -qE '^## Engeller' "$ROOT/PLAN.md" \
-        || bad "PLAN.md must keep the 'Engeller ve yeniden planlama' section (stall reports are written there)"
+    grep -qE '^## Blockers' "$ROOT/PLAN.md" \
+        || bad "PLAN.md must keep the 'Blockers and replanning' section (stall reports are written there)"
     [ "$fail" -eq 0 ] && ok "continuation mechanism present (AGENTS.md + resume/advance_next/verify/stall_check/watchdog)"
 fi
 

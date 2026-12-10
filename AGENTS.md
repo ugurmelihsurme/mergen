@@ -1,90 +1,88 @@
-# AGENTS.md — bu repoda onay beklemeden çalışma protokolü
+# AGENTS.md — work-without-asking protocol in this repo
 
-> Tek kaynak: [BACKLOG.md](BACKLOG.md) **📍 NEREDEYİZ** bölümündeki `SIRADAKİ İŞ`.
-> Bu dosya "hangi işe, nasıl, ne zaman sormadan geçilir" sorusunun cevabıdır. Kullanıcıya
-> "ne yapayım?" diye sormak yerine buradaki döngü çalıştırılır.
+> Single source of truth: `NEXT TASK` in the [BACKLOG.md](BACKLOG.md) **📍 WHERE WE ARE** section.
+> This file answers "which task, how, when to move on without asking". Instead of asking the user
+> "what should I do?", run the loop defined here.
 
-## Giriş noktası (tek komut)
+## Entry point (one command)
 ```bash
 bash scripts/resume.sh
 ```
-Çıktı: git durumu · **sıradaki iş (ID + kabul kriteri + bağımlılık)** · hazır build ağaçları ·
-kanıt kapısı komutu. Yeni bir oturum bununla başlar; önceki konuşmaya ihtiyaç duymaz.
+Output: git status · **next task (ID + acceptance criteria + dependency)** · ready build trees ·
+evidence gate command. A new session starts with this; it does not need the previous conversation.
 
-## Bir maddenin tamamlanma döngüsü
-1. `bash scripts/resume.sh` → hangi iş, hangi kabul kriteri, hangi ilk komut.
-2. **TDD:** önce guard'ı/testi yaz ve **kırmızı** olduğunu gör; sonra kodu yeşile getir.
-   (Kanıt: bu depoda B-041, B-020 ve kayıt gözden geçirmesi böyle yapıldı.)
-3. `bash scripts/verify.sh` → **kanıt kapısı**. Kırmızıysa madde DONE değildir; yeşile getir.
-4. Kayıtları güncelle: BACKLOG maddesi `[x]` + `kanıt:` (komut + çıktı), ilgili REQ durumu,
-   CHANGELOG girdisi, gerekli doküman (VENDOR/DEPLOY/ARCHITECTURE).
-5. `bash scripts/advance_next.sh <B-XXX> "<kısa gerekçe>"` → işaretçiyi **birlikte** taşır
-   (BACKLOG `SIRADAKİ İŞ` + PLAN `Sonraki iş`), açık olmayan maddeye taşımayı reddeder.
-6. Commit: `type(scope): özet (B-XXX)` — bir madde = en az bir commit; vendor/build gibi
-   çıktı üretmeyen işlerde de commit atlanmaz.
+## Completion loop for one item
+1. `bash scripts/resume.sh` → which task, which acceptance criteria, which first command.
+2. **TDD:** write the guard/test first and see it **red**; then bring the code to green.
+   (Evidence: in this repo B-041, B-020 and the records review were done this way.)
+3. `bash scripts/verify.sh` → **evidence gate**. If it is red, the item is not DONE; bring it to green.
+4. Update the records: BACKLOG item `[x]` + `evidence:` (command + output), the related REQ status,
+   CHANGELOG entry, the necessary doc (VENDOR/DEPLOY/ARCHITECTURE).
+5. `bash scripts/advance_next.sh <B-XXX> "<short reason>"` → moves the pointer **together**
+   (BACKLOG `NEXT TASK` + PLAN `Next task`), refuses to point at a non-open item.
+6. Commit: `type(scope): summary (B-XXX)` — one item = at least one commit; commits are not skipped
+   even for work that produces no artifact (vendor/build).
 
-Sıradaki madde de aynı döngüyle başlar. Döngü, `verify.sh` yeşil ve kayıtlar tutarlı olduğu
-sürece **kullanıcıya sorulmadan** tekrarlanır.
+The next item starts with the same loop. The loop repeats **without asking the user** as long as
+`verify.sh` is green and the records are consistent.
 
-## Yeniden planlama (1 saat kuralı)
+## Replanning (one-hour rule)
 
-Kural (kullanıcının): **bir saat içinde hiçbir madde tamamlanmadıysa kod yazmayı bırak,
-plana dön ve ilerlemeyi engelleyen unsurları çıkar.**
+Rule (the user's): **if no item was completed within one hour, stop writing code,
+go back to the plan and surface what blocks progress.**
 
-- Saat **git'ten türetilir**, elle tutulmaz: `scripts/stall_check.sh`, BACKLOG.md geçmişinde
-  `[x]` sayısını artıran son commit'i bulur (hangi madde, ne zaman) ve aradan geçen süreyi
-  ölçer. Ayrı durum dosyası yok → çürüyemez; git'te olmayan tamamlama, tamamlanmamıştır.
-- `resume.sh` bu saati her oturumun başında gösterir; `scripts/watchdog.sh`
-  (veya `scripts/systemd/` birimleri) kimse bakmasa da zamanlayarak yoklar.
-- `stall_check.sh` **rc=2** (TIKANMA) → **kod yazma**, sırayla:
-  1. raporu oku — engeller *sıradaki işe* göre yargılanır; "sırayı bekleyenler" bilgi,
-     eylem listesi değil;
-  2. `PLAN.md` **"Engeller ve yeniden planlama"** bölümüne bir satır yaz: tarih · süre ·
-     kök neden · karar;
-  3. engeli kaldır: madde böl/sıralama değişir, eksik madde eklenir veya bağımlılık
-     kırılır — sıra değiştiyse `bash scripts/advance_next.sh <B-XXX> "yeniden plan: …"`;
-  4. `bash scripts/verify.sh --quick` yeşil → döngüye dön.
-- Kök-neden kuralı: **`[x]` üretilmeyen commit bir planlama kusurudur.** Bir saatte
-  commit var ama tamamlama yoksa, o iş planlanmamıştı → önce madde yap, sonra sırala.
-  (İlk vaka B-016, 2026-11-22 — kural, saatin ilk tetiklenmesinden çıktı.)
-- Bu bir ctest testi **değildir** (bkz. `stall_check.sh` başlığı): geçen süre bir build
-  hatası değildir; rc=2 yalnızca "implement edenden plancuya geç" der. `check_tracking.sh`
-  mekanizmanın parçalarını (bu bölüm dâhil) var mı diye denetler, süreyi değil.
+- The clock is **derived from git**, never hand-maintained: `scripts/stall_check.sh` finds the last
+  commit in the BACKLOG.md history that increased the `[x]` count (which item, when) and measures
+  the elapsed time. No separate state file → it cannot rot; a completion not in git did not happen.
+- `resume.sh` shows this clock at the start of every session; `scripts/watchdog.sh`
+  (or the `scripts/systemd/` units) poll on a timer even when nobody is watching.
+- `stall_check.sh` **rc=2** (STALL) → **do not write code**, in order:
+  1. read the report — blockers are judged against *the next task*; "waiting in queue" is
+     information, not an action list;
+  2. write one line into the `PLAN.md` **"Blockers and replanning"** section: date · duration ·
+     root cause · decision;
+  3. remove the blocker: split/reorder the item, add a missing item or break a dependency —
+     if the order changed, `bash scripts/advance_next.sh <B-XXX> "replan: …"`;
+  4. `bash scripts/verify.sh --quick` green → back to the loop.
+- Root-cause rule: **a commit that produces no `[x]` is a planning defect.** If there are commits
+  within an hour but no completion, that work was unplanned → do the item first, then re-sequence.
+  (First case B-016, 2026-11-22 — the rule came out of the clock's first trigger.)
+- This is NOT a ctest test (see the `stall_check.sh` header): elapsed time is not a build
+  failure; rc=2 only says "switch from implementing to planning". `check_tracking.sh`
+  audits the presence of the mechanism's parts (this section included), not the duration.## DO NOT do without asking (stop, ask the user one clear question)
+These are expensive to undo or depend on the outside world; "continue without asking" does not cover them:
+- **root/sudo** installs (e.g. `mingw64-gcc-c++`, B-004)
+- **network access**: downloading a new 3rd-party source, upgrading a vendor version
+  (everything doable with the existing vendor tree is free)
+- **destructive git**: history rewriting, force push, tag/branch deletion
+- **scope change**: big work not in the backlog, license change,
+  backwards-incompatible break of the public API (B-051)
+- **the same error not solved in 3 attempts** → stop, report the evidence (command + output);
+  no painting around it to fake green
 
-## Sormadan YAPILMAZ (dur, kullanıcıya tek net soru)
-Bunlar geri dönüşü pahalı veya dış dünyaya bağlı; "sormadan devam" bunları kapsamaz:
-- **root/sudo** gerektiren kurulum (ör. `mingw64-gcc-c++`, B-004)
-- **ağ erişimi**: yeni 3. parti kaynağı indirmek, vendor sürümünü yükseltmek
-  (mevcut vendor ağacıyla yapılabilecek her şey serbest)
-- **yıkıcı git**: history yeniden yazma, force push, tag/branch silme
-- **kapsam değişikliği**: backlog'da olmayan büyük iş, lisans değişikliği,
-  kamuya açık API'yi (B-051) geri uyumsuz kırma
-- **aynı hata 3 denemede çözülmedi** → dur, kanıtı (komut + çıktı) raporla; etrafından
-  dolanarak yeşile boyama yok
+## DO without asking (decisions are already locked — not asked again)
+- Static linking default, C11 + `MO_CXX_STANDARD=17`, output `deploy/<platform>/`
+- Vendor discipline: `third_party/` verbatim + `UPSTREAM.md` + no patches ([VENDOR.md](VENDOR.md))
+- Locked versions: czmq **3.0.2**, Cyclone DDS **0.10.5**, spdlog 1.14.1, cJSON 1.7.18,
+  Catch2 2.13.10 · **no idlc/Java codegen** (opaque `octet sequence`)
+- Adding/extending tests, writing guards, syncing docs, fixing records, incremental commits
 
-## Sormadan YAPILIR (kararlar zaten kilitli — tekrar sorulmaz)
-- Statik link varsayılanı, C11 + `MO_CXX_STANDARD=17`, çıktı `deploy/<platform>/`
-- Vendor disiplini: `third_party/` birebir + `UPSTREAM.md` + yama yok ([VENDOR.md](VENDOR.md))
-- Kilitli sürümler: czmq **3.0.2**, Cyclone DDS **0.10.5**, spdlog 1.14.1, cJSON 1.7.18,
-  Catch2 2.13.10 · **idlc/Java codegen yok** (opaque `octet sequence`)
-- Test ekleme/genişletme, guard yazma, doküman eşitleme, kayıt düzeltme, aralıklı commit
-
-## Dur duraklar (kırmızı gördüğünde yapılacak)
-| Kırmızı | Yapılacak |
+## Checkpoints (what to do when you see red)
+| Red | Do |
 |---|---|
-| `scripts/verify.sh` | Önce yeşile getir; DONE deme, işaretçiyi ilerletme |
-| `scripts/check_tracking.sh` | **Kayıtları** düzelt (script'i değil): sayı, `kanıt:`, `sonraki:`, işaretçi |
-| `scripts/check_vendor_complete.sh` | Eksik vendor dosyasını `git add -f`; ignore kalıbını düzelt |
-| `scripts/check_test_hygiene.sh` | Testi `std::string(...)`/`strcmp` ile içerik kıyaslayacak şekilde düzelt |
-| Yukarıdaki "sormadan yapılmaz" listesi | Tek net soru sor, cevabı bekle |
+| `scripts/verify.sh` | Bring it to green first; do not say DONE, do not advance the pointer |
+| `scripts/check_tracking.sh` | Fix the **records** (not the script): counts, `evidence:`, `next:`, pointer |
+| `scripts/check_vendor_complete.sh` | `git add -f` the missing vendor file; fix the ignore pattern |
+| `scripts/check_test_hygiene.sh` | Fix the test to compare content with `std::string(...)`/`strcmp` |
+| The "do not do without asking" list above | Ask one clear question, wait for the answer |
 
-## Neden böyle
-- **Tek kaynak:** "sıradaki iş" iki dokümanda yazılıysa kaçınılmaz olarak çelişir;
-  `advance_next.sh` ikisini birlikte taşır, `check_tracking.sh` çelişkiyi kırmızı yapar.
-- **Kanıt kapısı:** "DONE" bir görüş değil, tekrar üretilebilir bir komut çıktısıdır.
-- **Bayat ağaç, sahte kanıttır:** test kaydı olmayan bir build ağacında `ctest` "0 test" der;
-  `verify.sh --quick` bunu **BAYAT** olarak yazar ve kanıt saymaz. Aynı şekilde
-  `check_test_hygiene.sh` vardır çünkü bir kez ölçüldü: `const char *` == literal **adres**
-  kıyaslar — statik build'de yanlışlıkla geçer, shared build'de kırılır (B-015).
-- **Açık sınırlar:** sınırsız özerklik, sessiz kapsam kayması demektir; yukarıdaki liste
-  özerkliğin *nerede bittiğini* yazar. Sınırın içinde sormak, hız kaybıdır.
+## Why so
+- **Single source of truth:** if "next task" is written in two documents it inevitably contradicts;
+  `advance_next.sh` moves both together, `check_tracking.sh` makes the contradiction red.
+- **Evidence gate:** "DONE" is not an opinion, it is a reproducible command output.
+- **A stale tree is fake evidence:** in a build tree without test registration `ctest` says "0 tests";
+  `verify.sh --quick` writes that as **STALE** and does not count it as evidence. Likewise
+  `check_test_hygiene.sh` exists because it was measured once: `const char *` == literal compares
+  **addresses** — it passes by accident in a static build and breaks in a shared one (B-015).
+- **Explicit boundaries:** unlimited autonomy means silent scope creep; the list above
+  writes *where autonomy ends*. Asking inside the boundary is a loss of speed.

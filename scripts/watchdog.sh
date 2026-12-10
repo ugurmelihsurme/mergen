@@ -9,7 +9,7 @@
 #
 # Usage:
 #   scripts/watchdog.sh [--every SECONDS] [--limit SECONDS] [--once]
-#     --every N  poll interval, default 900 (15 dk; detection granularity for
+#     --every N  poll interval, default 900 (15 m; detection granularity for
 #                a 3600 s threshold)
 #     --limit N  passed through to stall_check.sh, default 3600
 #     --once     run a single poll and exit (for cron/systemd timers)
@@ -30,26 +30,26 @@ while [ $# -gt 0 ]; do
         --limit) limit="${2:?--limit needs seconds}"; shift 2 ;;
         --once)  once=1; shift ;;
         -h|--help) sed -n '2,20p' "${BASH_SOURCE[0]}"; exit 0 ;;
-        *) echo "bilinmeyen argüman: $1" >&2; exit 1 ;;
+        *) echo "unknown argument: $1" >&2; exit 1 ;;
     esac
 done
 
 alert() {
     mkdir -p "$ROOT/.mo"
-    printf '%s\tSTALE\tyeniden planlama gerekli\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    printf '%s\tSTALE\treplanning required\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
         >> "$ROOT/.mo/stall_alerts.log"
     printf '\a' 2>/dev/null || true
     cat <<EOF
 
 ########################################################################
-#  TIKANMA: son tamamlamadan bu yana eşik aşıldı. Kod yazmayı bırak.
-#  Yapılacak (AGENTS.md §Yeniden planlama):
-#    1) bash scripts/stall_check.sh          → engelleri oku
-#    2) PLAN.md "Engeller" bölümünü güncelle (engel + karar)
-#    3) engeli kaldıran maddeyi BACKLOG'a ekle/böl, gerekirse
-#       bash scripts/advance_next.sh <B-XXX> "yeniden plan: <gerekçe>"
-#    4) bash scripts/verify.sh --quick       → yeşilse devam
-#  Kayıt: .mo/stall_alerts.log
+#  STALL: threshold exceeded since the last completion. Stop writing code.
+#  What to do (AGENTS.md §Replanning):
+#    1) bash scripts/stall_check.sh          → read the blockers
+#    2) update the PLAN.md "Blockers" section (blocker + decision)
+#    3) add/split the item that removes the blocker in BACKLOG, and if needed
+#       bash scripts/advance_next.sh <B-XXX> "replan: <reason>"
+#    4) bash scripts/verify.sh --quick       → continue if green
+#  Record: .mo/stall_alerts.log
 ########################################################################
 
 EOF
@@ -67,8 +67,8 @@ if [ "$once" -eq 1 ]; then
     poll; exit $?
 fi
 
-echo "watchdog: her ${every}s yoklama, eşik ${limit}s · çıkış: Ctrl-C"
-trap 'echo "watchdog: durdu"; exit 0' INT TERM
+echo "watchdog: polling every ${every}s, threshold ${limit}s · exit: Ctrl-C"
+trap 'echo "watchdog: stopped"; exit 0' INT TERM
 while :; do
     poll || true
     sleep "$every"

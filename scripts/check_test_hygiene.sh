@@ -25,7 +25,7 @@ fi
 TESTS="$ROOT/tests"
 HDRS="$ROOT/include/momaldds $ROOT/maldds"
 
-[ -d "$TESTS" ] || { echo "TEST HYGIENE: SKIP ($TESTS yok)"; exit 0; }
+[ -d "$TESTS" ] || { echo "TEST HYGIENE: SKIP ($TESTS missing)"; exit 0; }
 
 python3 - "$TESTS" $HDRS <<'PY'
 import glob, os, re, sys
@@ -46,7 +46,7 @@ for d in hdr_dirs:
         cstr_funcs.update(decl.findall(txt))
 
 if not cstr_funcs:
-    print("TEST HYGIENE: SKIP (imza kümesinde 'const char *' dönen fonksiyon yok)")
+    print("TEST HYGIENE: SKIP (no 'const char *'-returning function in the signature set)")
     sys.exit(0)
 
 # 2. flag `<cstr_func>(...) == "..."` unless wrapped in a content comparison
@@ -65,14 +65,14 @@ for src in sorted(glob.glob(os.path.join(tests_dir, '*.cpp'))):
                 violations.append((src, n, line.strip()))
 
 if violations:
-    print(f"TEST HYGIENE: KIRMIZI — {len(violations)} pointer-karşılaştırması")
+    print(f"TEST HYGIENE: RED — {len(violations)} pointer-comparison(s)")
     for src, n, line in violations:
         print(f"  {os.path.relpath(src)}:{n}: {line}")
-    print("Düzeltme: std::string(f(x)) == \"...\" veya strcmp(f(x), \"...\") == 0 kullan.")
-    print("Gerekçe: const char* == literal ADRES kıyaslar; statik build yanlışlıkla")
-    print("geçer, shared build kırılır. İçeriği sabitle.")
+    print("Fix: use std::string(f(x)) == \"...\" or strcmp(f(x), \"...\") == 0.")
+    print("Why: const char* == literal compares ADDRESSES; a static build passes")
+    print("by accident, a shared build breaks. Pin the CONTENT.")
     sys.exit(1)
 
-print(f"TEST HYGIENE: OK ({len(cstr_funcs)} const-char* API'ı tarandı, "
-      f"{len(glob.glob(os.path.join(tests_dir, '*.cpp')))} test dosyası temiz)")
+print(f"TEST HYGIENE: OK ({len(cstr_funcs)} const-char* APIs scanned, "
+      f"{len(glob.glob(os.path.join(tests_dir, '*.cpp')))} test files clean)")
 PY

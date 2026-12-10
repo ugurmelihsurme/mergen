@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # resume.sh — start here. Prints where we are and what to do next, so a fresh
 # session (or a CI job) can pick up work without re-reading the chat history or
-# asking the user. Single source of truth: BACKLOG.md "SIRADAKİ İŞ".
+# asking the user. Single source of truth: BACKLOG.md "NEXT TASK".
 #
 # Usage: resume.sh [--porcelain]   (--porcelain = KEY=VALUE lines for tooling)
 set -uo pipefail
@@ -13,9 +13,9 @@ porcelain=0
 
 [ -f "$BL" ] || { echo "resume: no BACKLOG.md in $ROOT" >&2; exit 1; }
 
-next_line=$(grep -m1 'SIRADAKİ İŞ' "$BL" || true)
+next_line=$(grep -m1 'NEXT TASK' "$BL" || true)
 next_id=$(printf '%s' "$next_line" | grep -oE 'B-[0-9]+' | head -1)
-progress=$(grep -m1 -E '^## İlerleme: [0-9]+/[0-9]+' "$BL" | sed -E 's/^## İlerleme: //')
+progress=$(grep -m1 -E '^## Progress: [0-9]+/[0-9]+' "$BL" | sed -E 's/^## Progress: //')
 item=$(grep -m1 -E '\[[ x]\] \*\*'"$next_id"'\*\*' "$BL" || true)
 
 # ------------------------------------------------------------- build trees
@@ -35,7 +35,7 @@ for d in "$ROOT"/build*/; do
 done
 
 if [ "${#tree_lines[@]}" -eq 0 ]; then
-    tree_report="    (yok) — ilk yapılandırma: cmake --preset linux-x64"$'\n'
+    tree_report="    (none) — first configure: cmake --preset linux-x64"$'\n'
 else
     max=0
     for line in "${tree_lines[@]}"; do
@@ -48,19 +48,19 @@ else
         n=$(printf '%s' "$line" | cut -d'|' -f3)
         dir=$(printf '%s' "$line" | cut -d'|' -f4)
         stale=""
-        [ "$n" -lt "$max" ] && stale="  ← BAYAT (yeniden configure: cmake -S . -B $name <aynı bayraklar>)"
-        tree_report="$tree_report    $name [$feats] testler=$n$stale"$'\n'
+        [ "$n" -lt "$max" ] && stale="  ← STALE (reconfigure: cmake -S . -B $name <same flags>)"
+        tree_report="$tree_report    $name [$feats] tests=$n$stale"$'\n'
     done
 fi
 
 dirty=$(git -C "$ROOT" status --porcelain 2>/dev/null | wc -l)
-head_commit=$(git -C "$ROOT" log --oneline -1 2>/dev/null || echo '(git yok)')
+head_commit=$(git -C "$ROOT" log --oneline -1 2>/dev/null || echo '(no git)')
 
 # ------------------------------------------------------------- stall clock
 # The one-hour rule (AGENTS.md) must be visible where the work starts, not in a
 # wiki nobody opens. Derived from git by stall_check.sh --porcelain; never a
 # second hand-maintained counter.
-stall_line="    (ölçülemedi — git geçmişi okunamadı)"
+stall_line="    (not measured — git history unreadable)"
 stall_stale=0
 if [ -x "$ROOT/scripts/stall_check.sh" ]; then
     pout=$(bash "$ROOT/scripts/stall_check.sh" --porcelain 2>/dev/null)
@@ -70,15 +70,15 @@ if [ -x "$ROOT/scripts/stall_check.sh" ]; then
     blk=$(printf '%s\n' "$pout" | sed -n 's/^BLOCKERS=//p')
     [ "${prc:-0}" -eq 2 ] && stall_stale=1
     if [ -n "${age:-}" ]; then
-        stall_line="    son tamamlama: ${last:-?} · ${age}s önce · engel: ${blk:-0}"
+        stall_line="    last completion: ${last:-?} · ${age}s ago · blockers: ${blk:-0}"
         if [ "$stall_stale" -eq 1 ]; then
-            stall_line="$stall_line"$'\n'"    ⛔ TIKANMA: eşik aşıldı → bash scripts/stall_check.sh, sonra AGENTS.md §Yeniden planlama"
+            stall_line="$stall_line"$'\n'"    ⛔ STALL: threshold exceeded → bash scripts/stall_check.sh, then AGENTS.md §Replanning"
         fi
     fi
 fi
 
 if [ "$porcelain" -eq 1 ]; then
-    printf 'NEXT_ID=%s\n' "${next_id:-YOK}"
+    printf 'NEXT_ID=%s\n' "${next_id:-NONE}"
     printf 'PROGRESS=%s\n' "$progress"
     printf 'DIRTY=%s\n' "$dirty"
     printf 'HEAD=%s\n' "$head_commit"
@@ -88,26 +88,26 @@ if [ "$porcelain" -eq 1 ]; then
 fi
 
 cat <<EOF
-=== DURUM ===
+=== STATUS ===
 HEAD     : $head_commit
-Değişiklik: $dirty dosya $([ "$dirty" -eq 0 ] && echo '(temiz)' || echo '← önce bunları netleştir')
-İlerleme : $progress
-İlerleme saati:
+Changes  : $dirty file(s) $([ "$dirty" -eq 0 ] && echo '(clean)' || echo '← settle these first')
+Progress : $progress
+Progress clock:
 $stall_line
 
-=== SIRADAKİ İŞ: ${next_id:-TANIMSIZ} ===
-${item:-  BACKLOG.md'de madde bulunamadı — kayıt hatası, scripts/check_tracking.sh'a bak}
+=== NEXT TASK: ${next_id:-UNDEFINED} ===
+${item:-  item not found in BACKLOG.md — record error, see scripts/check_tracking.sh}
 
-=== BUILD AĞAÇLARI ===
+=== BUILD TREES ===
 $tree_report
-=== NASIL İLERLENİR (AGENTS.md döngüsü) ===
-  0) ⏱ İlerleme saati yukarıda: TIKANMA varsa kod yazma → bash scripts/stall_check.sh
-     ve AGENTS.md §Yeniden planlama (1 saat kuralı)
-  1) yukarıdaki maddenin 'sonraki:' alanını uygula (TDD: önce testi kırmızıya düşür)
-  2) bash scripts/verify.sh          ← kanıt kapısı (kırmızıysa DONE yok)
-  3) BACKLOG: maddeyi [x] + 'kanıt:' ile kapat; CHANGELOG + ilgili doküman
-  4) bash scripts/advance_next.sh <B-XXX> "gerekçe"   ← işaretçiyi birlikte taşır
-  5) git commit  →  tekrar: bash scripts/resume.sh
+=== HOW TO PROCEED (AGENTS.md loop) ===
+  0) ⏱ Progress clock above: if STALL, do not write code → bash scripts/stall_check.sh
+     and AGENTS.md §Replanning (one-hour rule)
+  1) apply the item's 'next:' field above (TDD: drive the test red first)
+  2) bash scripts/verify.sh          ← evidence gate (no DONE while red)
+  3) BACKLOG: close the item with [x] + 'evidence:'; CHANGELOG + related doc
+  4) bash scripts/advance_next.sh <B-XXX> "reason"   ← moves the pointer together
+  5) git commit  → again: bash scripts/resume.sh
 
-Sormadan yapılmaz (kök/sudo, ağ indirme, yıkıcı git, kapsam değişikliği): AGENTS.md
+Not done without asking (root/sudo, network downloads, destructive git, scope change): AGENTS.md
 EOF
