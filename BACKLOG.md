@@ -5,9 +5,9 @@
 
 ## 📍 NEREDEYİZ
 
-**SIRADAKİ İŞ: B-051** — Facade C API (libmomaldds) → REQ-API-01 (Faz 3). B-042 ✅ 2026-12-08: `mo.routing.decide`/`mo.routing.stats` gerçek gönderim yolunda canlı (`scripts/check_routing.sh` rc=0) — **REQ-REP-01 ✅**, Faz 2c 2/3.
-*Gerekçe:* arayüz dondurulmadan önce sayaç/rapor şeklinin belli olması şartı (B-051'in tek bağımlılığı B-042) karşılandı. Sıra tablosundaki B-043/B-030/B-031 vendor zinciri **ağ indirme onayı bekliyor** (FastDDS + fastcdr + foonathan_memory — AGENTS.md "sormadan yapılmaz"; kullanıcıya soruldu, cevap bekleniyor); B-051 onaysız hemen başlayabilen tek madde ve B-052/B-061/062/063 zincirini açıyor.
-*İlk adım:* `include/momaldds/mo_maldds.h` — init/publish/subscribe/invoke/register; DDS/MAL tipleri sızmaz; Catch2 ile sözleşme testleri (TDD: önce kırmızı).
+**SIRADAKİ İŞ: B-071** — Tüm dokümantasyon İngilizceleştirilir. Kullanıcı kuralı (2026-12-10): "readme, architecture, vendor, changelog ve diğer dokümanlar İngilizce kalmalı." Guard script'lerinin ayrıştırduğu Türkçe jetonlar (SIRADAKİ İŞ / İlerleme / kanıt: / sonraki: / bağımlılık: / Sonraki iş / Engeller / Yeniden planlama) aynı değişikte İngilizceye taşınır.
+*Gerekçe:* kullanıcı talimatı plan dışı yeni kapsam; tıkanma saati (48s, B-042'den beri) tam da bunu gösterdi — planlanmamış iş saat tetikleyicisidir. Çeviri ile jeton göçü AYNI commit'te olmalı: jetonlar çevrilmeden doküman çevrilirse `tracking` guard'ı kırmızı olur.
+*İlk adım:* PLAN "Engeller" satırı + B-071 maddesi + REQ-DOC-02 + işaretçi (commit 1); ardından dosya dosya EN çeviri + script jeton göçü + kök README.md (commit 2).
 
 **Doğrulanmış taban (2026-11-22):** `mo_unit_tests` **38 test case / 317 assertion** + encoding roundtrip + `tracking` + `vendor_complete` (`ctest` **4/4**) · **taze clone'dan** zmq ve cyclone ağaçları configure+build+ctest rc=0 · `scripts/check_logging.sh` rc=0 (12 JSONL kayıt, duplicate-key yok; UDP syslog collector'a 4 RFC 5424 kayıt) · `mo_router_probe` 6/6 senaryo + red yolu rc=3 · **Cyclone 0.10.5 in-tree derleniyor** (`lib/libddsc.a`, `T dds_create_participant`, 0 hata) · varsayılan ağaç etkilenmiyor · working tree temiz.
 
@@ -15,20 +15,21 @@
 
 | Sıra | ID | Bağımlılık | Boyut | Risk / not |
 |---|---|---|---|---|
-| 1 | [B-051](#b-051) | B-042 ✅ | L | arayüz dondurma işi; sayaç/rapor şekli B-042 ile belli |
-| 2 | [B-043](#b-043) | **B-023 ✅ + B-030** | M | bugün ölçülemez: tek transport derlemede |
-| 3 | [B-030](#b-030) | B-020 deseni ✅ | **XL** | en ağır vendor (fastcdr + foonathan_memory) — **ağ indirme onayı bekliyor** |
-| 4 | [B-031](#b-031) | B-030 | M | C++→C wrapper |
-| 5 | [B-052](#b-052) | B-051 | M | cpp-httplib vendor (tek header) |
-| 6 | [B-061](#b-061) | B-051 | M | `find_package(moMalDDS)` paketleme |
-| 7 | [B-062](#b-062) | B-061 | S | clean-checkout offline doğrulama |
-| 8 | [B-063](#b-063) | B-061 | S | lisans derleme |
+| 1 | [B-071](#b-071) | — | M | kullanıcı talimatı: tüm dokümanlar EN; guard jetonları aynı commit'te göçer |
+| 2 | [B-051](#b-051) | B-042 ✅ | L | arayüz dondurma işi; sayaç/rapor şekli B-042 ile belli |
+| 3 | [B-043](#b-043) | **B-023 ✅ + B-030** | M | bugün ölçülemez: tek transport derlemede |
+| 4 | [B-030](#b-030) | B-020 deseni ✅ | **XL** | en ağır vendor (fastcdr + foonathan_memory) — **ağ indirme onayı bekliyor** |
+| 5 | [B-031](#b-031) | B-030 | M | C++→C wrapper |
+| 6 | [B-052](#b-052) | B-051 | M | cpp-httplib vendor (tek header) |
+| 7 | [B-061](#b-061) | B-051 | M | `find_package(moMalDDS)` paketleme |
+| 8 | [B-062](#b-062) | B-061 | S | clean-checkout offline doğrulama |
+| 9 | [B-063](#b-063) | B-061 | S | lisans derleme |
 | ⛔ | [B-004](#b-004) | **root kurulum sizde** | S | tek paket: `mingw64-gcc-c++` |
 | — | [B-006](#b-006) | — | S | düşük: dosya ya derlenir ya kapsam dışı ilan edilir |
 
-## İlerleme: 19/29 → **66%** (Faz0 5/7 · Faz1 7/7 · Gözlem 1/1 · Faz2a 4/4 ✅ · Faz2b 0/2 · Faz2c 2/3 · Faz3 0/5) · 1 BLOCKED (B-004)
+## İlerleme: 19/30 → **63%** (Faz0 5/7 · Faz1 7/7 · Gözlem 1/1 · Dok 0/1 · Faz2a 4/4 ✅ · Faz2b 0/2 · Faz2c 2/3 · Faz3 0/5) · 1 BLOCKED (B-004)
 
-Skor = tamamlanan madde / toplam madde. Her `[x]` kanıt, her açık madde `sonraki:` taşır (ikisi de `check_tracking.sh` tarafından denetlenir). Son güncelleme: 2026-12-08.
+Skor = tamamlanan madde / toplam madde. Her `[x]` kanıt, her açık madde `sonraki:` taşır (ikisi de `check_tracking.sh` tarafından denetlenir). Son güncelleme: 2026-12-10.
 
 ## Faz 0 — Temel zincir + vendor altyapısı  [5/7]
 - <a id="b-000"></a>- [x] **B-000** Dokümantasyon seti (PLAN/REQUIREMENTS/ARCHITECTURE/DEPLOY/VENDOR/CHANGELOG, karşılıklı linkli) → REQ-DOC-01 · *kanıt: bu dosyalar, 2026-11-21*
@@ -50,6 +51,9 @@ Skor = tamamlanan madde / toplam madde. Her `[x]` kanıt, her açık madde `sonr
 
 ## Gözlemlenebilirlik (talep: sağlam loglama + SIEM)  [1/1]
 - <a id="b-070"></a>- [x] **B-070** Yapısal loglama: saf C API (`mo_log.h`) + wire-format katmanı + spdlog adapter; JSON ve RFC 5424 UDP/TCP sink'leri; env konfig; birim testler + canlı doğrulama → REQ-LOG-01 · *kanıt: `ctest` → 25 test / 211 assertion PASS (JSON şeması, kaçışlar, **rezerv-anahtar regresyonu**, RFC 5424 PRI/NIL/SD). `scripts/check_logging.sh` arka arkaya 2 koşuda rc=0: 12 JSONL kayıt "no duplicate keys" + UDP collector'a 4 kayıt `[mo@32473]` teslim. Doküman: [docs/MO_LOG.md](docs/MO_LOG.md). Komutlar: `cmake --build build-zmq && ctest && bash scripts/check_logging.sh`, 2026-11-22*
+
+## Dokümantasyon (kullanıcı kuralı: tüm dokümanlar İngilizce)  [0/1]
+- <a id="b-071"></a>- [ ] **B-071** Tüm dokümantasyon İngilizceleştirilir (kullanıcı talimatı, 2026-12-10): kök **README.md (EN, yeni)** + ARCHITECTURE / VENDOR / CHANGELOG / DEPLOY / REQUIREMENTS / BACKLOG / PLAN / AGENTS + docs/MO_LOG + docs/MO_ROUTER + `third_party/*/UPSTREAM.md` (6 dosya) EN'e çevrilir; guard script'lerinin ayrıştırdığı Türkçe jetonlar aynı değişikte İngilizceye taşınır (`SIRADAKİ İŞ`→`NEXT TASK`, `İlerleme:`→`Progress:`, `kanıt:`→`evidence:`, `sonraki:`→`next:`, `bağımlılık:`→`depends:`, `Sonraki iş`→`Next task`, `Engeller`→`Blockers`, `Yeniden planlama`→`Replanning`) + script kullanıcı mesajları EN → REQ-DOC-02 · *sonraki:* (1) replan kaydı + madde + işaretçi (commit 1); (2) script jeton göçü + izleme dokümanlarının (BACKLOG/PLAN/AGENTS/REQUIREMENTS) çevirisi TEK commit'te — jetonlar çevrilmeden doküman çevrilirse `tracking` guard kırmızı olur; (3) kalan dokümanlar (ARCHITECTURE/VENDOR/CHANGELOG/DEPLOY/docs/*/UPSTREAM) + kök README.md; (4) `verify.sh` YEŞİL + kanıtla kapat · bağımlılık: yok (kaynak kodu yorumları kapsam dışı)*
 
 ## Faz 2a — Cyclone backend  [4/4] ✅
 - <a id="b-020"></a>- [x] **B-020** cyclonedds kaynağı vendor + derleme → REQ-VEND-01 · *kanıt:* `third_party/cyclonedds/` = **0.10.5** tag archive (sha256 `ec3ec898…821848`, 15 MB / 1033 dosya, `UPSTREAM.md`: orijin/budama listesi/derleme bayrakları; **hiçbir vendor dosyası düzenlenmedi**). Entegrasyon kök `CMakeLists.txt`'te `MO_TRANSPORT_DDS_CYCLONE` (varsayılan OFF, dizin-kapsamlı normal değişkenler → CMP0077, CACHE zehirlenmez): `BUILD_IDLC/DDSPERF/TESTING/EXAMPLES/DOCS=OFF`, `ENABLE_SECURITY=OFF`, `ENABLE_LTO=OFF`, `WERROR=OFF`, `CMAKE_SKIP_INSTALL_RULES=ON`. **Doğrulama:** `cmake --preset linux-x64-cyclone` rc=0, build rc=0, **0 `error:`** → `build/linux-x64-cyclone/lib/libddsc.a` (2.2 MB), `nm` → `T dds_create_participant`; ctest **4/4** (vendor testleri sızmadı: `ctest -N` yalnız bizim 4 testimiz); **taze clone**'dan `-DMO_TRANSPORT_DDS_CYCLONE=ON` configure+build+ctest rc=0 (`lib/libddsc.a` 2.2 MB); `cmake --install` → prefix'te tek bir `dds` dosyası yok; varsayılan + zmq ağaçlarında `cyclonedds` referansı **yok** (reconfigure rc=0). Süre ~75 sn. **Karar:** idlc/Java codegen kullanılmayacak — DDS Topic'i elle tanımlı opaque `octet sequence` (B-021'de bağlayıcı). 2026-11-22*

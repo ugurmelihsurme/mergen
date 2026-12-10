@@ -7,6 +7,7 @@ Durum kodları: ⏳ TODO · 🔨 IN_PROGRESS · ✅ DONE (kanıtıyla)
 | ID | Gereksinim | Faz | Backlog | Durum |
 |---|---|---|---|---|
 | REQ-DOC-01 | Birbirine linkli dokümantasyon seti + % ilerleme takibi | 0 | [B-000](BACKLOG.md#b-000) | ✅ |
+| REQ-DOC-02 | Tüm proje dokümantasyonu İngilizce (kök README + planlama/kurulum dokümanları + docs/ + UPSTREAM); guard jetonları İngilizce | 0 | [B-071](BACKLOG.md#b-071) | ⏳ |
 | REQ-BUILD-01 | `cmake --build` tek ağaçta `malutil→malattributes→mal→malbinary→malsplitbinary` derler (install-prefix bootstrap döngüsü olmadan) | 0 | [B-001](BACKLOG.md#b-001) | ✅ |
 | REQ-BUILD-02 | MAL Binary encode/decode roundtrip testi çalışır, exit 0 | 0 | [B-002](BACKLOG.md#b-002) | ✅ |
 | REQ-BUILD-03 | Statik (varsayılan) ve shared link; Release+Debug | 0 | [B-003](BACKLOG.md#b-003) | ✅ |
