@@ -5,7 +5,7 @@
 
 ## 📍 WHERE WE ARE
 
-**NEXT TASK: B-051** — Facade C API (`libmomaldds`): `include/momaldds/mo_maldds.h` with init/publish/subscribe/invoke/register; no DDS/MAL types leak through the interface; Catch2 contract tests.
+**NEXT TASK: B-043** — Dual-transport fan-out in the router (ZMQ + DDS simultaneously) → REQ-API-03 · *next:* depends on **B-023 ✅ + B-030**; single-transport build only today, not measurable until both backends are vendored.
 *Rationale:* first interface-freezing item (REQ-API-01). Its dependency B-042 is ✅ — the counter/report shape is settled — so nothing blocks it. Size L: split into header + contract tests (red) → implementation against `maldds_core`/`mo_router` → demo/example wiring; commit per slice.
 *First step:* write `mo_maldds.h` (the frozen contract) + the Catch2 contract tests and see them red; then implement until green, `scripts/verify.sh` before closing. The just-closed B-071 record stays in the Documentation section (Docs 1/1 ✅).
 
@@ -15,8 +15,8 @@
 
 | Order | ID | Depends | Size | Risk / note |
 |---|---|---|---|---|
-| 1 | [B-051](#b-051) | B-042 ✅ | L | interface-freezing work; counter/report shape settled by B-042 |
-| 2 | [B-043](#b-043) | **B-023 ✅ + B-030** | M | not measurable today: single-transport build only |
+| 1 | ~~B-051~~ ✅ | — | L | done 2026-12-10 — facade frozen, contract tests green; packaging tail lives in B-061 |
+| 2 | [B-043](#b-043) | **B-023 ✅ + B-030** | M | **next**: not measurable today: single-transport build only |
 | 3 | [B-030](#b-030) | B-020 pattern ✅ | **XL** | heaviest vendor (fastcdr + foonathan_memory) — **awaiting network-download approval** |
 | 4 | [B-031](#b-031) | B-030 | M | C++→C wrapper |
 | 5 | [B-052](#b-052) | B-051 | M | cpp-httplib vendor (single header) |
@@ -26,7 +26,7 @@
 | ⛔ | [B-004](#b-004) | **root install is on you** | S | one package: `mingw64-gcc-c++` |
 | — | [B-006](#b-006) | — | S | low: the file either compiles or is declared out of scope |
 
-## Progress: 20/30 → **67%** (Phase0 5/7 · Phase1 7/7 · Obs 1/1 · Docs 1/1 ✅ · Phase2a 4/4 ✅ · Phase2b 0/2 · Phase2c 2/3 · Phase3 0/5) · 1 BLOCKED (B-004)
+## Progress: 21/30 → **70%** (Phase0 5/7 · Phase1 7/7 · Obs 1/1 · Docs 1/1 ✅ · Phase2a 4/4 ✅ · Phase2b 0/2 · Phase2c 2/3 · Phase3 1/5) · 1 BLOCKED (B-004)
 
 Score = completed items / total items. Every `[x]` carries evidence (`evidence:`), every open item carries a next step (`next:`) — both audited by `check_tracking.sh`. Last update: 2026-12-10.
 
@@ -69,8 +69,8 @@ Score = completed items / total items. Every `[x]` carries evidence (`evidence:`
 - <a id="b-042"></a>- [x] **B-042** JSONL decision log + backend stats JSON schema → REQ-REP-01 · *evidence: `scripts/check_routing.sh build-zmq` → **rc=0: 10 decide + 6 stats records, no duplicate keys; window tx=10 rx=8** — real three-role pubsub (broker+publisher+subscriber, OS-chosen ports + `--map`, `MO_ROUTER_WINDOW_SEC=1` + JSONL); strict audit: full decide field set + `Σ(stats.tx) == decide count` + tx>0/rx>0. Wiring: `demo/src/app_router.c` (process singleton + note_tx/note_rx helpers); notes sit around the REAL send/receive calls in the ported CNES app files — latency is CLOCK_MONOTONIC µs measured around the call (rc<0 included); rx at receive-callback entry. Two-phase shutdown: `stop()` flushes the last partial window before the log sinks close, `shutdown()` releases the lock after the actors are joined. The real counter source is the application-level notes; `mo_backend_t.stats` mirrors the vtable's zeros — **vendor trees untouched (0 lines)**. Unit guards: `tests/test_router.cpp` **9 cases / 109 assertions**; team **55 cases / 654 assertions**; `ctest` 5/5 (plain+zmq+cyclone matrix); `check_logging.sh` rc=0 (no regression); `scripts/verify.sh` GREEN rc=0. The invoke demo is wired and manually verified too (decide=3, INVOKE, tx/rx consistent) — the script's minimum acceptance is pubsub. Docs: [docs/MO_ROUTER.md](docs/MO_ROUTER.md) §5-§6 (runtime wiring + honest limits), [docs/MO_LOG.md](docs/MO_LOG.md) §7 event table, ARCHITECTURE.md reporting schema. 2026-12-08*
 - <a id="b-043"></a>- [ ] **B-043** Size-based benchmark; threshold calibration report → REQ-FUNC-06 · *next:* p50/p99 measurement tool for small/large messages; reports whether the 8192 B default threshold is calibrated · **depends: B-020 + B-030** — comparison is meaningless with a single transport (we do not tune a ZMQ↔DDS threshold)*
 
-## Phase 3 — API + Deploy  [0/5]
-- <a id="b-051"></a>- [ ] **B-051** Facade C API (libmomaldds) → REQ-API-01 · *next:* `include/momaldds/mo_maldds.h` — init/publish/subscribe/invoke/register; no DDS/MAL types leak; contract tests with Catch2 · depends: B-042 (the counter/report shape must be known before freezing the interface)*
+## Phase 3 — API + Deploy  [1/5]
+- <a id="b-051"></a>- [x] **B-051** Facade C API (libmomaldds) → REQ-API-01 · *evidence:* 2026-12-10 — `include/momaldds/mo_maldds.h` (frozen contract) + `maldds/mo_maldds.c` (~329 lines) + `tests/test_maldds.cpp` (7 cases / 109 assertions, red→green); static lib `libmomaldds.a` via `add_library(momaldds STATIC)` with `PUBLIC $<BUILD_INTERFACE:.../include>`; `./build/tests/mo_unit_tests` → **All tests passed (763 assertions in 62 test cases)** · `ctest` 5/5 · `scripts/verify.sh --quick` → **VERIFY: GREEN** · scope discipline: install/export rules + `moMalDDSConfig.cmake` deferred to B-061*
 - <a id="b-052"></a>- [ ] **B-052** REST JSON server + NiFi demo flow → REQ-API-02 · *next:* cpp-httplib vendoring (single header) + `/v1/messages`, `/v1/streams/{topic}/poll`, `/v1/stats`, `/v1/policy`; end-to-end flow demo with NiFi `InvokeHTTP`/`GetHTTP` · depends: B-051
 - <a id="b-061"></a>- [ ] **B-061** `deploy/<platform>/` packaging scripts + moMalDDSConfig.cmake → REQ-DEPLOY-01 · *next:* write `scripts/package.sh`/`package.ps1` (DEPLOY.md references these files today but they do not exist in the repo — until they do, the README uses the daily command `cmake --install --prefix ...`) + the `find_package(moMalDDS)` config · depends: B-051
 - <a id="b-062"></a>- [ ] **B-062** Closed-network build verification (clean checkout, offline) → REQ-DEPLOY-02 · *partial evidence (2026-11-22):* fresh `git clone` → configure+build+ctest rc=0 for both `-DMO_TRANSPORT_ZMQ=ON` and `-DMO_TRANSPORT_DDS_CYCLONE=ON` (that run also exposed two silent vendor-drop mistakes — see commit `699581b`); vendor integrity is now in ctest (`vendor_complete`). *next:* repeat the same run under `unshare -n` (network fully closed) + Windows MinGW smoke · depends: B-061 (unpacking from the zip), B-004 (Windows leg)

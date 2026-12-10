@@ -14,6 +14,7 @@ add_executable(mo_unit_tests
     test_policy_config.cpp
     test_dds_core.cpp
     test_router.cpp
+    test_maldds.cpp
     ${CMAKE_SOURCE_DIR}/maldds/mo_service_map.c
     ${CMAKE_SOURCE_DIR}/maldds/mo_policy.c
     ${CMAKE_SOURCE_DIR}/maldds/mo_policy_config.c
@@ -35,7 +36,7 @@ target_include_directories(mo_unit_tests PRIVATE
 # test_dds_core.cpp exercises the pure malbinary codec (B-022): link the
 # vendor mal/malbinary targets in every configuration (their PUBLIC include
 # dirs propagate the mal*.h headers the codec needs).
-target_link_libraries(mo_unit_tests PRIVATE mal malbinary)
+target_link_libraries(mo_unit_tests PRIVATE mal malbinary momaldds)
 
 # mo_router_t carries a pthread mutex (the emit layer locks; the pure core
 # does not). Link Threads explicitly rather than relying on glibc >= 2.34's

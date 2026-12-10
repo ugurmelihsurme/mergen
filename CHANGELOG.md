@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 2026-12-10 — B-051 ✅: pure-C facade `libmomaldds` with frozen contract + Catch2 contract tests (REQ-API-01)
+- **Scope:** `include/momaldds/mo_maldds.h` (public C API: init/publish/subscribe/invoke/register;
+  no DDS/MAL types leak), `maldds/mo_maldds.c` (~329 lines, static library
+  `add_library(momaldds STATIC)` with `PUBLIC $<BUILD_INTERFACE:.../include>`),
+  `tests/test_maldds.cpp` (7 cases / 109 assertions, red→green). `tests/CMakeLists.txt`
+  no longer compiles `mo_maldds.c` into `mo_unit_tests`; it links `momaldds`.
+- **Behaviour notes:** the facade has no backend/transport calls yet — `poll` is a
+  documented no-op, `publish` returns OK with no subscriber; error-check order
+  arg → `ERR_EXISTS` → `ERR_FULL` → `ERR_NOMEM`. Packaging (install/export rules,
+  `moMalDDSConfig.cmake`) deliberately deferred to B-061 (scope discipline).
+- **Evidence:** `./build/tests/mo_unit_tests` → **All tests passed (763 assertions in
+  62 test cases)** · `ctest` 5/5 · `scripts/check_tracking.sh` → OK (21/30, 70%) ·
+  `scripts/verify.sh` → **VERIFY: GREEN**.
+
 ## 2026-12-10 — B-071 ✅: all documentation in English + guard-token migration (REQ-DOC-02)
 - **Scope:** root **README.md (new, EN)** — quick start, build matrix/presets, repo layout,
   guard-script table, reproducible evidence commands, vendor/license summary; plus full EN

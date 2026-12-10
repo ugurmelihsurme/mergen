@@ -27,7 +27,7 @@
 
 Extra: [Observability](BACKLOG.md#b-070) (B-070 logging, test infrastructure inside B-015) ✅ completed.
 
-**Next task: B-051** (Facade C API `libmomaldds` + contract tests; REQ-API-01) — dependency B-042 ✅ (counter/report shape settled); rationale and first step in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
+**Next task: B-043** (Dual-transport fan-out in the router: ZMQ + DDS simultaneously; REQ-API-03) — depends on B-023 ✅ + B-030; single-transport build only today, not measurable until both backends are vendored. Rationale in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
 
 ## Blockers and replanning
 > When the one-hour rule fires (`scripts/stall_check.sh` rc=2), **one line** is written here:

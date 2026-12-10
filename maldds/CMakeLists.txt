@@ -60,3 +60,15 @@ if(MO_TRANSPORT_DDS_CYCLONE)
     target_compile_definitions(mo_dds PUBLIC MO_HAVE_CYCLONE)
     target_link_libraries(mo_dds PUBLIC ddsc)
 endif()
+
+# B-051 (REQ-API-01): the pure-C facade library. Slice 1 is the frozen
+# contract only (include/momaldds/mo_maldds.h + mo_maldds.c): no transport,
+# no backend calls, so the target needs nothing beyond the public include
+# dir. Backend wiring and install/export rules land with B-061 (packaging);
+# unit tests link this target instead of recompiling the TU (pure logic).
+add_library(momaldds STATIC
+    mo_maldds.c
+)
+target_include_directories(momaldds PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../include>
+)
