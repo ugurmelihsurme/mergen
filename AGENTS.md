@@ -49,7 +49,9 @@ go back to the plan and surface what blocks progress.**
   (First case B-016, 2026-11-22 — the rule came out of the clock's first trigger.)
 - This is NOT a ctest test (see the `stall_check.sh` header): elapsed time is not a build
   failure; rc=2 only says "switch from implementing to planning". `check_tracking.sh`
-  audits the presence of the mechanism's parts (this section included), not the duration.## DO NOT do without asking (stop, ask the user one clear question)
+  audits the presence of the mechanism's parts (this section included), not the duration.
+
+## DO NOT do without asking (stop, ask the user one clear question)
 These are expensive to undo or depend on the outside world; "continue without asking" does not cover them:
 - **root/sudo** installs (e.g. `mingw64-gcc-c++`, B-004)
 - **network access**: downloading a new 3rd-party source, upgrading a vendor version

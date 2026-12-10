@@ -7,7 +7,7 @@ Status codes: ⏳ TODO · 🔨 IN_PROGRESS · ✅ DONE (with evidence)
 | ID | Requirement | Phase | Backlog | Status |
 |---|---|---|---|---|
 | REQ-DOC-01 | Cross-linked documentation set + % progress tracking | 0 | [B-000](BACKLOG.md#b-000) | ✅ |
-| REQ-DOC-02 | All project documentation in English (root README + planning/setup docs + docs/ + UPSTREAM); guard tokens in English | 0 | [B-071](BACKLOG.md#b-071) | ⏳ |
+| REQ-DOC-02 | All project documentation in English (root README + planning/setup docs + docs/ + UPSTREAM); guard tokens in English | 0 | [B-071](BACKLOG.md#b-071) | ✅ |
 | REQ-BUILD-01 | `cmake --build` compiles `malutil→malattributes→mal→malbinary→malsplitbinary` in a single tree (no install-prefix bootstrap loop) | 0 | [B-001](BACKLOG.md#b-001) | ✅ |
 | REQ-BUILD-02 | MAL Binary encode/decode roundtrip test runs, exit 0 | 0 | [B-002](BACKLOG.md#b-002) | ✅ |
 | REQ-BUILD-03 | Static (default) and shared linking; Release+Debug | 0 | [B-003](BACKLOG.md#b-003) | ✅ |

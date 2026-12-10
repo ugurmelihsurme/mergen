@@ -13,7 +13,9 @@
 - Default: static linking (`BUILD_SHARED_LIBS=OFF`), Release.
 - `maltcp` is off in the Windows build (pthread); libsodium/TLS off.
 - GCC/Clang/MSVC compatibility; C standard: C99+ (justified exceptions possible in modules). The C++ base is two-tier: the vendored CNES tree is C++11, our sources use `MO_CXX_STANDARD` (default **17**, 14 for old MSVC).
-- A backlog item is not marked DONE without evidence (acceptance rule in [REQUIREMENTS.md](REQUIREMENTS.md)); progress numbers are re-counted from the items by `scripts/check_tracking.sh` and run in ctest as `tracking` — record rot breaks the test.## Phases
+- A backlog item is not marked DONE without evidence (acceptance rule in [REQUIREMENTS.md](REQUIREMENTS.md)); progress numbers are re-counted from the items by `scripts/check_tracking.sh` and run in ctest as `tracking` — record rot breaks the test.
+
+## Phases
 | Phase | Output | Verification | Status | Backlog |
 |---|---|---|---|---|
 | 0 | mal chain builds in-tree; encoding roundtrip; compat shim; option skeleton | `testencoding` exit 0; MinGW smoke | 🔨 5/7 (B-004 ⛔, B-006 open) | [B-000..006](BACKLOG.md#b-000) |
@@ -25,20 +27,24 @@
 
 Extra: [Observability](BACKLOG.md#b-070) (B-070 logging, test infrastructure inside B-015) ✅ completed.
 
-**Next task: B-071** (All documentation in English + guard token migration; REQ-DOC-02) — user directive 2026-12-10; stall record in the table below, rationale and first step in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
+**Next task: B-051** (Facade C API `libmomaldds` + contract tests; REQ-API-01) — dependency B-042 ✅ (counter/report shape settled); rationale and first step in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
 
 ## Blockers and replanning
 > When the one-hour rule fires (`scripts/stall_check.sh` rc=2), **one line** is written here:
 > date · duration · root cause · decision. Procedure: [AGENTS.md](AGENTS.md) §"Replanning".
-> An empty section = the clock never fired (or fired and the record is missing — `tracking` makes that red).| Date | Duration | Root cause | Decision |
+> An empty section = the clock never fired (or fired and the record is missing — `tracking` makes that red).
+
+| Date | Duration | Root cause | Decision |
 |---|---|---|---|
 | 2026-11-22 | 2s51d (since B-020) | 3 commits were produced in the last hours (continue-without-asking mechanism + test_hygiene guard) but **no `[x]`** — the work was unplanned, the clock did not see it | The work was added retroactively as an item and closed with evidence ([B-016](BACKLOG.md#b-016)); the rule "[x] without a commit = planning defect" went into AGENTS.md; **returned to B-021** (its dependency B-020 ✅, guards green — no other blocker) |
 | 2026-11-30 | 8g (699051 s, since B-016) | The old B-021 was too large for the one-hour rule: core mapping + backend + 2 demos as a single item (L), and on top of that the demos only accepted `--backend zmq`, so no visible progress could be produced before the whole item finished; work stopped after the mechanism was set up | B-021 was split into three items: **B-021** smoke (does the vendored library actually move data — the biggest unknown, S) → **B-022** `maldds_core` mapping + unit tests (transport-independent, M) → **B-023** demos with `--backend cyclone` (M); REQ-FUNC-03 completion is now tied to B-023 |
 | 2026-12-08 | 47s57dk (since B-023) | B-042 was started in the previous session but left half-done and uncommitted: the router core (`mo_router.c`) + emit layer (`mo_router_emit.c`) + 9 unit guards were written and green (55 cases / 654 assertions; `verify --quick` GREEN), but the wiring to the send path (no `note_tx/note_rx` callers), the live evidence script and the records were not done — the session ended mid-item, 0 commits since B-023 | No external blocker; the order does not change (the pointer stays on B-042). The blocker is removed in two steps: (1) the verified green slice is committed as incremental commits (no behavior change since the hooks were not called yet), (2) `note_tx/note_rx` are wired to the real send path + `scripts/check_routing.sh` live evidence (example: `check_logging.sh`) + docs/records — B-042 is closed with evidence |
 | 2026-12-06 | 15s16dk (since B-021) | B-022's "chunk with malsplitbinary" wording has no counterpart in the vendor API: `malsplitbinary` is a bitfield MAL encoding format (packs booleans into bytes), NOT a message-splitting mechanism; also `mo_dds_core.c` only built with `MO_TRANSPORT_DDS_CYCLONE=ON`, contradicting the unit-test policy (builds in every configuration) — the item could not start | B-022 was split into substeps with the OpenCode analysis (0a CMake conditionality → 1 guard tests → 2 chunk layer → 3 backend e2e → 4 records); chunking will be designed as **outer framing** in our own layer, the v1 envelope preserved byte-for-byte; the threshold constant will be defined as a named constant in `mo_dds_core.h` (moves to config in B-042); the "v2, see B-022" comment inconsistency in the header will be fixed in step 4 |
-| 2026-12-10 | 48s (since B-042) | The session stopped after the B-042 closing (550d02b); the user gave an unplanned new directive: **all documentation must stay in English** (readme/architecture/vendor/changelog/…). No external blocker; root cause: unplanned work — the clock fired exactly on this | The work was added to the backlog as **B-071** (REQ-DOC-02), the pointer moved B-051→B-071; B-051 keeps its place (2nd row in the priority table). Critical constraint: the guard scripts parse Turkish tokens (`SIRADAKİ İŞ`, `kanıt:`, `sonraki:`, …) — translation and token migration must be in the SAME commit, otherwise the `tracking` guard goes red |## Decisions (locked)
+| 2026-12-10 | 48s (since B-042) | The session stopped after the B-042 closing (550d02b); the user gave an unplanned new directive: **all documentation must stay in English** (readme/architecture/vendor/changelog/…). No external blocker; root cause: unplanned work — the clock fired exactly on this | The work was added to the backlog as **B-071** (REQ-DOC-02), the pointer moved B-051→B-071; B-051 keeps its place (2nd row in the priority table). Critical constraint: the guard scripts parse Turkish tokens (`SIRADAKİ İŞ`, `kanıt:`, `sonraki:`, …) — translation and token migration must be in the SAME commit, otherwise the `tracking` guard goes red |
+
+## Decisions (locked)
 1. Cyclone-first ordering (C API, fits the pure-C core); FastDDS as the second backend for large messages.
-2. Policy default: ≤8KB→cyclone, >8KB→fastdds; type/override rules in config. ([ARCHITECTURE.md](ARCHITECTURE.md#policy-engine))
+2. Policy default: ≤8KB→cyclone, >8KB→fastdds; type/override rules in config. ([ARCHITECTURE.md](ARCHITECTURE.md#policy-engine-phase-2c))
 3. Reporting: JSONL stream + windowed stats JSON; REST later serves the same schema.
 4. Deployment: `deploy/<platform>/` self-contained; consumers use `find_package(moMalDDS)` or drop-in.
 5. CNES code is changed as little as possible; structural changes are justified and noted in the commit.

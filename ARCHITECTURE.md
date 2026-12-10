@@ -1,39 +1,40 @@
 # ARCHITECTURE — mo_dds_app
 
-> Üst doküman: [PLAN.md](PLAN.md) · Gereksinimler: [REQUIREMENTS.md](REQUIREMENTS.md) · Vendor: [VENDOR.md](VENDOR.md)
+> Parent doc: [PLAN.md](PLAN.md) · Requirements: [REQUIREMENTS.md](REQUIREMENTS.md) · Vendor: [VENDOR.md](VENDOR.md)
 
-## Katmanlar
+## Layers
 ```
 ┌────────────────────────────────────────────────┐
-│ Faz 3: REST JSON sunucu / facade lib (moMalDDS)│
+│ Phase 3: REST JSON server / facade lib (moMalDDS)│
 ├────────────────────────────────────────────────┤
-│ maldds_core (transport-bağımsız)               │
-│  • mal_message ⇄ payload serializasyonu        │
-│  • Policy/Router engine                        │
-│  • Reporting (JSONL + stats)                   │
+│ maldds_core (transport-independent)             │
+│  • mal_message ⇄ payload serialization          │
+│  • Policy/Router engine                         │
+│  • Reporting (JSONL + stats)                    │
 ├─────────────────┬──────────────┬───────────────┤
 │ malzmq (vtable) │ maldds_cyclone│ maldds_fastdds│
 │ (vendor libzmq) │ (vendor cdds) │ (vendor fastdds)
 └─────────────────┴──────────────┴───────────────┘
-        CNES çekirdek: malutil → malattributes → mal → malbinary
+        CNES core: malutil → malattributes → mal → malbinary
 ```
 
-**Faz 2a durumu (2026-12-06): TAMAM ✅** — Cyclone backend veri taşıyor (B-021 ✅),
-eşleme chunk'lı büyük payload'a kadar doğrulandı (B-022 ✅) ve **pubsub+invoke demoları
-aynı senaryoyu Cyclone üzerinden geçiriyor** (B-023 ✅ — REQ-FUNC-03):
-`maldds/backend_cyclone.c` vtable'ı registry'de (`MO_TRANSPORT_DDS_CYCLONE=ON` →
-`libddsc.a`). Topic opaque `octet sequence`; descriptor bir seferlik idlc artifact'i
-(`maldds/gen/` — build codegen çalıştırmaz, PLAN Kararlar #6). MAL başlık+gövde
-`maldds/mo_dds_core.c` v1 zarfı ("MODS" + sürüm + malbinary) ile payload'a eşlenir;
-eşiği (8192 B, `MO_DDS_CHUNK_THRESHOLD`) aşan zarf **MODC dış çerçevesine** sarılır
-(17 B başlık + v1 baytları; chunk'lar bitişik dilim; decode magic'e göre dallanır —
-v1 sözleşmesi bayt-bayt korunur). DDS-XTypes/Java bağımlılığı ve ikinci serileştirme
-katmanı yok. **Cyclone 0.10.5 kuralı:**
-NULL tampon `dds_take` sample'ı reader-loan'dır — `dds_return_loan` ile geri verilir,
-`dds_sample_free` asla (double-free; kanıt: CHANGELOG 2026-12-05). Ayrıntı:
+**Phase 2a status (2026-12-06): DONE ✅** — the Cyclone backend carries data (B-021 ✅),
+the mapping is verified up to large chunked payloads (B-022 ✅) and **the pubsub+invoke demos
+run the same scenario over Cyclone** (B-023 ✅ — REQ-FUNC-03):
+`maldds/backend_cyclone.c` vtable is in the registry (`MO_TRANSPORT_DDS_CYCLONE=ON` →
+`libddsc.a`). The Topic is an opaque `octet sequence`; the descriptor is a one-time idlc
+artifact (`maldds/gen/` — the build never runs codegen, PLAN Decisions #6). The MAL
+header+body is mapped to the payload with the `maldds/mo_dds_core.c` v1 envelope
+("MODS" + version + malbinary); an envelope exceeding the threshold (8192 B,
+`MO_DDS_CHUNK_THRESHOLD`) is wrapped in a **MODC outer frame**
+(17 B header + v1 bytes; chunks are contiguous slices; decode branches on the magic —
+the v1 contract is preserved byte-for-byte). No DDS-XTypes/Java dependency and no second
+serialization layer. **Cyclone 0.10.5 rule:**
+a NULL-buffer `dds_take` sample is a reader-loan — return it with `dds_return_loan`,
+never `dds_sample_free` (double-free; evidence: CHANGELOG 2026-12-05). Detail:
 [third_party/cyclonedds/UPSTREAM.md](third_party/cyclonedds/UPSTREAM.md).
 
-## Backend vtable (B-012 — `include/momaldds/backend_ops.h`, uygulandı)
+## Backend vtable (B-012 — `include/momaldds/backend_ops.h`, implemented)
 ```c
 typedef struct mo_backend_ops {
     const char *name;   /* "zmq" | "cyclone" | "fastdds" */
@@ -46,25 +47,25 @@ typedef struct mo_backend_ops {
     int  (*stats)(mo_backend_t*, mo_backend_stats_t*);   /* REQ-REP-01 (optional) */
 } mo_backend_ops_t;
 ```
-- CNES `mal_binding` API'si (pubsub/invoke servisleri) core tarafında kalır; vtable yalnızca **transport seçim/yaşam döngüsü/ölçüm** sözleşmesidir. mesaj yolları mal_ctx üzerinden CNES fonksiyon pointer'larıyla akar — vtable mesaj başına yolda değildir.
-- ZMQ ilk backend: `maldds/backend_zmq.c` mevcut `malzmq` ctx/header yapısını sarar.
-- **service_map (B-012):** `mo_backend_create_ex(..., "<uri><port>" girişli harita)`;
-  malzmq'ın varsayılan URI→socket eşlemesi çok-süreçli kurulumda trafiği gönderene geri
-  döndürür (tek port varsayımı). ZMQ backend bu haritayı `malzmq_mapping_uri_t` köprüsüyle
-  çözer; süreç bind portu `MO_ZMQ_BIND_PORT`. Faz 2c'de `mo_dds_router.json` bu seçeneğin
-  yerini alacak.
+- The CNES `mal_binding` API (pubsub/invoke services) stays on the core side; the vtable is only the **transport selection/lifecycle/metrics** contract. Message paths flow through mal_ctx with CNES function pointers — the vtable is not on the per-message path.
+- ZMQ is the first backend: `maldds/backend_zmq.c` wraps the existing `malzmq` ctx/header structure.
+- **service_map (B-012):** `mo_backend_create_ex(..., "map with <uri><port>" entries)`;
+  malzmq's default URI→socket mapping routes multi-process traffic back to the sender
+  (single-port assumption). The ZMQ backend resolves this map through the
+  `malzmq_mapping_uri_t` bridge; the process bind port is `MO_ZMQ_BIND_PORT`. In Phase 2c
+  `mo_dds_router.json` will replace this option.
 
-## Demo (B-013 — `demo/mo_pubsub_demo`; B-023 — Cyclone varyantı)
-Üç ayrı süreç (broker 6700 / subscriber 6702 / publisher 6704, kanonik URI tabanı 6666):
+## Demo (B-013 — `demo/mo_pubsub_demo`; B-023 — Cyclone variant)
+Three separate processes (broker 6700 / subscriber 6702 / publisher 6704, canonical URI base 6666):
 ```sh
 U=malzmtp://localhost:6666/pubsub_app; M="--map=$U/broker=6700 --map=$U/myconsumer=6702 --map=$U/myprovider=6704"
 MO_ZMQ_BIND_PORT=6700 mo_pubsub_demo --role broker     --port 6666 $M
 MO_ZMQ_BIND_PORT=6702 mo_pubsub_demo --role subscriber --port 6666 $M
 MO_ZMQ_BIND_PORT=6704 mo_pubsub_demo --role publisher  --port 6666 $M
 ```
-**Cyclone varyantı (B-023 ✅):** `--backend cyclone` + `MO_DDS_DOMAIN=<id>`; `--map`
-gerekmez (DDS kendi discovery'sini yapar). Actor'lar `demo/pthread_actor` shim'i ile
-pthread üzerinde koşar (cyclone ağacında czmq/malactor yok; demo kaynakları değişmez):
+**Cyclone variant (B-023 ✅):** `--backend cyclone` + `MO_DDS_DOMAIN=<id>`; `--map` is
+not needed (DDS does its own discovery). The actors run on pthread via the
+`demo/pthread_actor` shim (no czmq/malactor in the cyclone tree; demo sources unchanged):
 ```sh
 D=42
 MO_DDS_DOMAIN=$D mo_pubsub_demo --role broker     --backend cyclone
@@ -72,15 +73,17 @@ MO_DDS_DOMAIN=$D mo_pubsub_demo --role subscriber --backend cyclone
 MO_DDS_DOMAIN=$D mo_pubsub_demo --role publisher  --backend cyclone
 # invoke: MO_DDS_DOMAIN=$D mo_invoke_demo --role provider|consumer --backend cyclone
 ```
-CNES semantiği: subscriber, publisher PUBLISH'lamadan önce REGISTER olmalı — broker
-yalnız kayıtlı subscriber'ları NOTIFY eder. QoS: RELIABLE + TRANSIENT_LOCAL + KEEP_ALL
-(`backend_cyclone.c`) — CNES ilk mesajı initialize() içinde, discovery eşleşmeden önce
-yazıyor; varsayılan best-effort/volatile örneği sessizce düşürür (B-023 kök-nedeni).
-Çıkışta (Ctrl-C) backend tx/rx/error sayaçları basılır → B-042 JSONL raporlamasının örneğidir.
+CNES semantics: the subscriber must REGISTER before the publisher PUBLISHes — the broker
+NOTIFYs only registered subscribers. QoS: RELIABLE + TRANSIENT_LOCAL + KEEP_ALL
+(`backend_cyclone.c`) — CNES writes the first message inside initialize(), BEFORE discovery
+matching; with the default best-effort/volatile the sample is silently dropped (B-023
+root cause). On exit (Ctrl-C) the backend tx/rx/error counters are printed → example of
+the B-042 JSONL reporting.
 
-## Policy Engine (Faz 2c — **B-041/B-042 tamamlandı**)
-Karar sinyalleri (öncelik sırası): **explicit override → tip kuralı (area/service/operation) → boyut eşiği (default 8192 B) → QoS kısıtı → sağlık/fallback**.
-Implementasyon: `include/momaldds/mo_policy.h` + `maldds/mo_policy.c` (saf mantık, testli) + `maldds/mo_policy_config.c` (cJSON adapter) + `tools/mo_router_probe` (inceleme aracı). Ayrıntı ve gerçek çıktılar: **[docs/MO_ROUTER.md](docs/MO_ROUTER.md)**.
+## Policy Engine (Phase 2c)
+> Status: **B-041/B-042 done** (see [BACKLOG.md](BACKLOG.md)).
+Decision signals (priority order): **explicit override → type rule (area/service/operation) → size threshold (default 8192 B) → QoS constraint → health/fallback**.
+Implementation: `include/momaldds/mo_policy.h` + `maldds/mo_policy.c` (pure logic, tested) + `maldds/mo_policy_config.c` (cJSON adapter) + `tools/mo_router_probe` (inspection tool). Detail and real outputs: **[docs/MO_ROUTER.md](docs/MO_ROUTER.md)**.
 Config `config/mo_dds_router.json`:
 ```json
 {
@@ -95,20 +98,20 @@ Config `config/mo_dds_router.json`:
   "reporting": { "log_file": "mo_routing.jsonl", "stats_window_sec": 5 }
 }
 ```
-Sıkılık kuralları: bilinmeyen anahtar yok sayılır; tipi yanlış bilinen anahtar **reddedilir** (mesaj anahtarı söyler); `backends` bölümü varsayılan tabloyu **değiştirir**; kural yalnız tanımlı backend'e işaret edebilir; tablolar kırpılmaz. `override_backend="auto"` = tercih yok (HTTP/JSON çağrıları için).
-**Bilinen sınır:** Cyclone ve FastDDS discovery düzlemleri ayrıdır; otomatik seçim uygulama içi yönlendirmedir — karşı uçlar ya her iki transportu da dinler ya da köprü düğümü kurulur. Bu, fallback tasarımının 1. maddesi olarak dokümante. ~~Ayrıca karar ≠ kayıt~~ **B-042'de teslim edildi:** karar (`mo.routing.decide`) ve pencere özeti (`mo.routing.stats`) demo süreçlerinin gerçek gönderim yolunda üretiliyor; çalışma-zamanı bağlantısı ve canlı kanıt: [docs/MO_ROUTER.md §5](docs/MO_ROUTER.md#5-çalışma-zamanı-bağlantısı-b-042) (`scripts/check_routing.sh`).
+Strictness rules: unknown keys are ignored; a wrongly typed known key is **rejected** (the message names the key); the `backends` section **replaces** the default table; a rule may only point at a defined backend; tables are not truncated. `override_backend="auto"` = no preference (for HTTP/JSON calls).
+**Known limit:** Cyclone and FastDDS discovery planes are separate; automatic selection is in-application routing — the other ends either listen on both transports or a bridge node is set up. Documented as item 1 of the fallback design. ~~Also decision ≠ record~~ **delivered in B-042:** the decision (`mo.routing.decide`) and the window summary (`mo.routing.stats`) are produced on the real send path of the demo processes; runtime wiring and live evidence: [docs/MO_ROUTER.md §5](docs/MO_ROUTER.md#5-runtime-wiring-b-042) (`scripts/check_routing.sh`).
 
-## Raporlama şeması (REQ-REP-01)
-Karar kaydı (JSONL, mesaj başına 1 satır):
+## Reporting schema (REQ-REP-01)
+Decision record (JSONL, 1 line per message):
 ```json
 {"ts":"...","msg_id":8291,"interaction":"PUBSUB","service":"MtcDmOperator.PDU-BIND",
  "size_bytes":49152,"backend":"fastdds","decision":"size_threshold","latency_us":412,"status":"ok"}
 ```
-Backend özet (pencereli, `stats_window_sec`):
+Backend summary (windowed, `stats_window_sec`):
 ```json
 {"ts":"...","backend":"cyclone","state":"healthy","tx":10234,"rx":871,"errors":0,
  "p50_us":95,"p99_us":310,"fallback_events":2}
 ```
 
-## Dizin yapısı (hedef)
-`third_party/` (tüm 3P kaynak + `compat/` MSVC shim) · `ccsdsmo_malc_plusdds/` (CNES vendor) · `maldds/` (core+backend'ler) · `include/momaldds/` (public) · `config/` · `scripts/` · `deploy/<platform>/` (çıktı, gitignore) — ayrıntı: [DEPLOY.md](DEPLOY.md)
+## Directory layout (target)
+`third_party/` (all 3P sources + `compat/` MSVC shim) · `ccsdsmo_malc_plusdds/` (CNES vendor) · `maldds/` (core+backends) · `include/momaldds/` (public) · `config/` · `scripts/` · `deploy/<platform>/` (output, gitignored) — detail: [DEPLOY.md](DEPLOY.md)

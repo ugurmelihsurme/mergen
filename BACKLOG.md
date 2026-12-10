@@ -5,9 +5,9 @@
 
 ## 📍 WHERE WE ARE
 
-**NEXT TASK: B-071** — All documentation is translated to English. User rule (2026-12-10): "readme, architecture, vendor, changelog and the other documents must stay in English." The Turkish tokens parsed by the guard scripts (SIRADAKİ İŞ, İlerleme, kanıt:, sonraki:, bağımlılık:, Sonraki iş, Engeller, Yeniden planlama) migrate to English in the same change.
-*Rationale:* user directive = unplanned new scope; the stall clock (48s since B-042) fired exactly on this — unplanned work is what the clock exists for. Translation and token migration must land in the SAME commit: translating the docs without migrating the tokens turns the `tracking` guard red.
-*First step:* PLAN "Blockers" row + B-071 item + REQ-DOC-02 + pointer (commit 1 — done, a1cd935); then file-by-file EN translation + script token migration + root README.md (commits 2-3).
+**NEXT TASK: B-051** — Facade C API (`libmomaldds`): `include/momaldds/mo_maldds.h` with init/publish/subscribe/invoke/register; no DDS/MAL types leak through the interface; Catch2 contract tests.
+*Rationale:* first interface-freezing item (REQ-API-01). Its dependency B-042 is ✅ — the counter/report shape is settled — so nothing blocks it. Size L: split into header + contract tests (red) → implementation against `maldds_core`/`mo_router` → demo/example wiring; commit per slice.
+*First step:* write `mo_maldds.h` (the frozen contract) + the Catch2 contract tests and see them red; then implement until green, `scripts/verify.sh` before closing. The just-closed B-071 record stays in the Documentation section (Docs 1/1 ✅).
 
 **Verified baseline (2026-11-22):** `mo_unit_tests` **38 test cases / 317 assertions** + encoding roundtrip + `tracking` + `vendor_complete` (`ctest` **4/4**) · zmq and cyclone trees configure+build+ctest rc=0 from a **fresh clone** · `scripts/check_logging.sh` rc=0 (12 JSONL records, no duplicate keys; 4 RFC 5424 records to the UDP syslog collector) · `mo_router_probe` 6/6 scenarios + red path rc=3 · **Cyclone 0.10.5 builds in-tree** (`lib/libddsc.a`, `T dds_create_participant`, 0 errors) · default tree unaffected · working tree clean.
 
@@ -15,19 +15,18 @@
 
 | Order | ID | Depends | Size | Risk / note |
 |---|---|---|---|---|
-| 1 | [B-071](#b-071) | — | M | user directive: all docs EN; guard tokens migrate in the same commit |
-| 2 | [B-051](#b-051) | B-042 ✅ | L | interface-freezing work; counter/report shape settled by B-042 |
-| 3 | [B-043](#b-043) | **B-023 ✅ + B-030** | M | not measurable today: single-transport build only |
-| 4 | [B-030](#b-030) | B-020 pattern ✅ | **XL** | heaviest vendor (fastcdr + foonathan_memory) — **awaiting network-download approval** |
-| 5 | [B-031](#b-031) | B-030 | M | C++→C wrapper |
-| 6 | [B-052](#b-052) | B-051 | M | cpp-httplib vendor (single header) |
-| 7 | [B-061](#b-061) | B-051 | M | `find_package(moMalDDS)` packaging |
-| 8 | [B-062](#b-062) | B-061 | S | clean-checkout offline verification |
-| 9 | [B-063](#b-063) | B-061 | S | license compilation |
+| 1 | [B-051](#b-051) | B-042 ✅ | L | interface-freezing work; counter/report shape settled by B-042 |
+| 2 | [B-043](#b-043) | **B-023 ✅ + B-030** | M | not measurable today: single-transport build only |
+| 3 | [B-030](#b-030) | B-020 pattern ✅ | **XL** | heaviest vendor (fastcdr + foonathan_memory) — **awaiting network-download approval** |
+| 4 | [B-031](#b-031) | B-030 | M | C++→C wrapper |
+| 5 | [B-052](#b-052) | B-051 | M | cpp-httplib vendor (single header) |
+| 6 | [B-061](#b-061) | B-051 | M | `find_package(moMalDDS)` packaging |
+| 7 | [B-062](#b-062) | B-061 | S | clean-checkout offline verification |
+| 8 | [B-063](#b-063) | B-061 | S | license compilation |
 | ⛔ | [B-004](#b-004) | **root install is on you** | S | one package: `mingw64-gcc-c++` |
 | — | [B-006](#b-006) | — | S | low: the file either compiles or is declared out of scope |
 
-## Progress: 19/30 → **63%** (Phase0 5/7 · Phase1 7/7 · Obs 1/1 · Docs 0/1 · Phase2a 4/4 ✅ · Phase2b 0/2 · Phase2c 2/3 · Phase3 0/5) · 1 BLOCKED (B-004)
+## Progress: 20/30 → **67%** (Phase0 5/7 · Phase1 7/7 · Obs 1/1 · Docs 1/1 ✅ · Phase2a 4/4 ✅ · Phase2b 0/2 · Phase2c 2/3 · Phase3 0/5) · 1 BLOCKED (B-004)
 
 Score = completed items / total items. Every `[x]` carries evidence (`evidence:`), every open item carries a next step (`next:`) — both audited by `check_tracking.sh`. Last update: 2026-12-10.
 
@@ -52,8 +51,8 @@ Score = completed items / total items. Every `[x]` carries evidence (`evidence:`
 ## Observability (requirement: robust logging + SIEM)  [1/1]
 - <a id="b-070"></a>- [x] **B-070** Structured logging: pure C API (`mo_log.h`) + wire-format layer + spdlog adapter; JSON and RFC 5424 UDP/TCP sinks; env config; unit tests + live verification → REQ-LOG-01 · *evidence: `ctest` → 25 tests / 211 assertions PASS (JSON schema, escapes, **reserved-key regression**, RFC 5424 PRI/NIL/SD). `scripts/check_logging.sh` rc=0 in two back-to-back runs: 12 JSONL records "no duplicate keys" + 4 records `[mo@32473]` delivered to the UDP collector. Docs: [docs/MO_LOG.md](docs/MO_LOG.md). Commands: `cmake --build build-zmq && ctest && bash scripts/check_logging.sh`, 2026-11-22*
 
-## Documentation (user rule: all documents in English)  [0/1]
-- <a id="b-071"></a>- [ ] **B-071** All documentation translated to English (user directive, 2026-12-10): root **README.md (EN, new)** + ARCHITECTURE / VENDOR / CHANGELOG / DEPLOY / REQUIREMENTS / BACKLOG / PLAN / AGENTS + docs/MO_LOG + docs/MO_ROUTER + `third_party/*/UPSTREAM.md` (6 files) to EN; the Turkish tokens parsed by the guard scripts migrate to English in the same change (`SIRADAKİ İŞ`→`NEXT TASK`, `İlerleme:`→`Progress:`, `kanıt:`→`evidence:`, `sonraki:`→`next:`, `bağımlılık:`→`depends:`, `Sonraki iş`→`Next task`, `Engeller`→`Blockers`, `Yeniden planlama`→`Replanning`) + script user messages EN → REQ-DOC-02 · *next:* (1) replan record + item + pointer (commit 1 — done, a1cd935); (2) script token migration + translation of the tracking docs (BACKLOG/PLAN/AGENTS/REQUIREMENTS) in ONE commit — translating docs without migrating the tokens turns the `tracking` guard red; (3) remaining docs (ARCHITECTURE/VENDOR/CHANGELOG/DEPLOY/docs/*/UPSTREAM) + root README.md; (4) `verify.sh` GREEN + close with evidence · depends: none (source-code comments out of scope)*
+## Documentation (user rule: all documents in English)  [1/1] ✅
+- <a id="b-071"></a>- [x] **B-071** All documentation translated to English (user directive, 2026-12-10): root **README.md (EN, new)** + ARCHITECTURE / VENDOR / CHANGELOG / DEPLOY / REQUIREMENTS / BACKLOG / PLAN / AGENTS + docs/MO_LOG + docs/MO_ROUTER + `third_party/*/UPSTREAM.md` (6 files) to EN; the Turkish tokens parsed by the guard scripts migrate to English in the same change (`SIRADAKİ İŞ`→`NEXT TASK`, `İlerleme:`→`Progress:`, `kanıt:`→`evidence:`, `sonraki:`→`next:`, `bağımlılık:`→`depends:`, `Sonraki iş`→`Next task`, `Engeller`→`Blockers`, `Yeniden planlama`→`Replanning`) + script user messages EN → REQ-DOC-02 · *evidence: (a) guard tokens migrated + all planning docs EN (commit a1cd935 + translation commits); (b) remaining docs translated: ARCHITECTURE / VENDOR / CHANGELOG / DEPLOY / docs/MO_LOG / docs/MO_ROUTER / 6× `third_party/*/UPSTREAM.md`; new root **README.md (EN)** — quick start, build matrix/presets, repo layout, guard-script table, evidence commands, vendor/license summary; (c) Turkish-char sweep `grep -nP '[çğıöşüÇĞİÖŞÜ]' *.md docs/*.md third_party/*/UPSTREAM.md` → only the three intentional B-071 self-references (this item + pointer rationale + PLAN replan citation of the migrated tokens); (d) heading-collision repair (missing newlines before `##`/table rows in AGENTS/PLAN) + anchor retargeting (`PLAN.md#decisions-locked`, `ARCHITECTURE.md#policy-engine-phase-2c`); (e) `scripts/check_tracking.sh` OK (20/30, 67%) + `scripts/verify.sh --quick` **GREEN** (tracking/vendor/4× ctest trees) — commit of the whole translation follows this record* · depends: none (source-code comments out of scope)*
 
 ## Phase 2a — Cyclone backend  [4/4] ✅
 - <a id="b-020"></a>- [x] **B-020** cyclonedds source vendored + build → REQ-VEND-01 · *evidence: `third_party/cyclonedds/` = **0.10.5** tag archive (sha256 `ec3ec898…821848`, 15 MB / 1033 files, `UPSTREAM.md`: origin/pruning list/build flags; **no vendor file edited**). Integration in the root `CMakeLists.txt` via `MO_TRANSPORT_DDS_CYCLONE` (default OFF, directory-scoped normal variables → CMP0077, no CACHE pollution): `BUILD_IDLC/DDSPERF/TESTING/EXAMPLES/DOCS=OFF`, `ENABLE_SECURITY=OFF`, `ENABLE_LTO=OFF`, `WERROR=OFF`, `CMAKE_SKIP_INSTALL_RULES=ON`. **Verification:** `cmake --preset linux-x64-cyclone` rc=0, build rc=0, **0 `error:`** → `build/linux-x64-cyclone/lib/libddsc.a` (2.2 MB), `nm` → `T dds_create_participant`; ctest **4/4** (no vendor test leakage: `ctest -N` shows only our 4 tests); from a **fresh clone** `-DMO_TRANSPORT_DDS_CYCLONE=ON` configure+build+ctest rc=0 (`lib/libddsc.a` 2.2 MB); `cmake --install` → not a single `dds` file in the prefix; **no** `cyclonedds` reference in the default + zmq trees (reconfigure rc=0). Duration ~75 s. **Decision:** no idlc/Java codegen — the DDS Topic is a hand-declared opaque `octet sequence` (binder lands in B-021). 2026-11-22*

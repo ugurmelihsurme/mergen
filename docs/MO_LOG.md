@@ -1,56 +1,56 @@
-# MO_LOG — yapısal loglama ve SIEM'e verme (B-070)
+# MO_LOG — structured logging and SIEM hand-off (B-070)
 
-> Üst doküman: [PLAN.md](../PLAN.md) · API: [`include/momaldds/mo_log.h`](../include/momaldds/mo_log.h) · Testler: `tests/test_log_fields.cpp`, `tests/test_log_syslog.cpp`
+> Parent doc: [PLAN.md](../PLAN.md) · API: [`include/momaldds/mo_log.h`](../include/momaldds/mo_log.h) · Tests: `tests/test_log_fields.cpp`, `tests/test_log_syslog.cpp`
 
-## 1. Neden üç katman
+## 1. Why three layers
 
-| Katman | Dosya | Sorumluluk |
+| Layer | File | Responsibility |
 |---|---|---|
-| Arayüz | `include/momaldds/mo_log.h` | Saf C API. Çağrıcı (core, backend, Faz-3 REST sunucusu) hangi kütüphanenin yazdığını bilmez. |
-| Şema | `maldds/mo_log_fields.{h,c}` | **Wire formatı**: timestamp, seviye adı, JSON kaçışı, RFC 5424 başlığı. Saf fonksiyonlar, bağımlılıksız, birim testlerle kilitli. |
-| Adapter | `maldds/mo_log_spdlog.cpp` | Seviye filtreleme, sink'ler (stdout / dönen dosya / UDP / TCP), flush. Vendored **spdlog 1.14.1** (header-only). |
+| Interface | `include/momaldds/mo_log.h` | Pure C API. The caller (core, backend, Phase-3 REST server) does not know which library writes. |
+| Schema | `maldds/mo_log_fields.{h,c}` | **Wire format**: timestamp, level name, JSON escaping, RFC 5424 header. Pure functions, dependency-free, locked by unit tests. |
+| Adapter | `maldds/mo_log_spdlog.cpp` | Level filtering, sinks (stdout / rotating file / UDP / TCP), flush. Vendored **spdlog 1.14.1** (header-only). |
 
-Bu bölünmenin tek nedeni var: **adapter değişirse SIEM sorgusu bozulmamalı.** JSON/RFC5424 çıktısını üreten kod spdlog'a bağımlı olmadığı için, yarın spdlog yerine başka bir şey geçse de Splunk/QRadar dashboard'ları aynı alanları görür — ve bu iddia `ctest` ile test ediliyor.
+This split has exactly one reason: **if the adapter changes, the SIEM query must not break.** Because the code producing JSON/RFC5424 output does not depend on spdlog, if something else replaces spdlog tomorrow the Splunk/QRadar dashboards still see the same fields — and this claim is tested with `ctest`.
 
-## 2. Açılış: loglama varsayılan olarak KAPALIDIR
+## 2. Startup: logging is OFF by default
 
-`mo_log_init*()` çağrılmadan hiçbir kayıt üretilmez (`mo_log_enabled()` → 0). Demo/daemon proses başında `mo_app_log_start()` çağırır; operatör ortam değişkeni vermediyse sadece varsayılanlar (stdout, `text`, `INFO`) geçerli olur.
+No record is produced unless `mo_log_init*()` is called (`mo_log_enabled()` → 0). Demo/daemon processes call `mo_app_log_start()` at start; if the operator provides no environment variables, only the defaults (stdout, `text`, `INFO`) apply.
 
-### Ortam değişkenleri
+### Environment variables
 
-| Değişken | Alabileceği değerler | Varsayılan | Not |
+| Variable | Accepted values | Default | Note |
 |---|---|---|---|
-| `MO_LOG_LEVEL` | `emerg alert crit err warning info debug` (+ `error/critical/notice/informational/trace` takma adları) | `info` | Bu seviye **ve daha kritik** kayıtlar yazılır (sysylog numaralandırması: küçük = kritik). |
-| `MO_LOG_FORMAT` | `text` \| `json` \| `rfc5424` | `text` | Bilinmeyen değer → `text` (log asla susmaz). |
-| `MO_LOG_FILE` | yol | — (kapalı) | Set edilirse dönen dosya sink'i eklenir. |
-| `MO_LOG_MAX_BYTES` | sayı | `10485760` (10 MiB) | Rotasyon eşiği. |
-| `MO_LOG_MAX_FILES` | sayı | `5` | `app.log.1 … .5` tutulur → kapalı ağda disk dolu kalmaz. |
-| `MO_LOG_SYSLOG` | `host` veya `host:port` | — (kapalı) | Collector adresi. |
+| `MO_LOG_LEVEL` | `emerg alert crit err warning info debug` (+ `error/critical/notice/informational/trace` aliases) | `info` | Records at this level **and more critical** are written (syslog numbering: smaller = more critical). |
+| `MO_LOG_FORMAT` | `text` \| `json` \| `rfc5424` | `text` | Unknown value → `text` (the log never goes silent). |
+| `MO_LOG_FILE` | path | — (off) | If set, a rotating file sink is added. |
+| `MO_LOG_MAX_BYTES` | number | `10485760` (10 MiB) | Rotation threshold. |
+| `MO_LOG_MAX_FILES` | number | `5` | Keeps `app.log.1 … .5` → the disk does not fill up on a closed network. |
+| `MO_LOG_SYSLOG` | `host` or `host:port` | — (off) | Collector address. |
 | `MO_LOG_SYSLOG_PROTO` | `udp` \| `tcp` | `udp` | `tcp` = RFC 6587 octet-counted. |
-| `MO_LOG_APP` | isim | program adı | JSON `app` / syslog APP-NAME. |
-| `MO_LOG_HOST` | isim | `gethostname()` | JSON `host` / syslog HOSTNAME. |
-| `MO_LOG_FACILITY` | `0`–`23` | `16` (`local0`) | Sadece `rfc5424` PRI değerini etkiler. |
+| `MO_LOG_APP` | name | program name | JSON `app` / syslog APP-NAME. |
+| `MO_LOG_HOST` | name | `gethostname()` | JSON `host` / syslog HOSTNAME. |
+| `MO_LOG_FACILITY` | `0`–`23` | `16` (`local0`) | Only affects the `rfc5424` PRI value. |
 
-Bilinmeyen değer **yok sayılır** — bozuk bir deploy konfigürasyonu logu susturmamalı veya süreci düşürmemeli.
+Unknown values are **ignored** — a broken deploy configuration must not silence the log or bring the process down.
 
-## 3. Kayıt şeması
+## 3. Record schema
 
-Her kayıtta şu alanlar vardır (üç formatta da aynı anlamlarla):
+Every record has these fields (same meanings in all three formats):
 
-| Alan | JSON | RFC 5424 | Anlamı |
+| Field | JSON | RFC 5424 | Meaning |
 |---|---|---|---|
 | `ts` | `"ts"` | TIMESTAMP | ISO8601 UTC, ms: `2026-11-21T18:48:26.333Z` |
-| `severity` | `"severity":"INFO"` | PRI + SD `severity=` | Syslog seviye adı (0–7) |
-| `event` | `"event"` | MSGID + SD `event=` | **Sorgunun anahtarı** — değişmez noktalı kimlik |
-| `app` | `"app"` | APP-NAME | Proses kimliği |
-| `host` | `"host"` | HOSTNAME | Makine |
+| `severity` | `"severity":"INFO"` | PRI + SD `severity=` | Syslog level name (0–7) |
+| `event` | `"event"` | MSGID + SD `event=` | **The key of the query** — immutable dotted identity |
+| `app` | `"app"` | APP-NAME | Process identity |
+| `host` | `"host"` | HOSTNAME | Machine |
 | `pid` | `"pid"` | PROCID | Process id |
-| `msg` | `"msg"` (sonda) | MSG | İnsan okunur metin |
-| ek alanlar | `"backend":"zmq"` | SD `param=` | Çağrıcının verdiği anahtar/değer |
+| `msg` | `"msg"` (last) | MSG | Human-readable text |
+| extra fields | `"backend":"zmq"` | SD `param=` | Key/value provided by the caller |
 
-**Rezerv anahtarlar:** `ts, severity, event, app, host, pid, msg, facility`. Bir çağrıcı bu isimlerle alan geçerse kayıt **çift anahtar** üretmesin diye alan atılır (`mo_log_key_is_reserved()`). Örnek: transport kendi bind adresini `host` diye loglamaya çalıştı — şimdi `bind_host` kullanıyor ve formatter bu sınıf hatayı genel olarak engelliyor.
+**Reserved keys:** `ts, severity, event, app, host, pid, msg, facility`. If a caller passes fields with these names, the field is dropped (`mo_log_key_is_reserved()`) so the record does not produce **duplicate keys**. Example: the transport tried to log its bind address as `host` — it now uses `bind_host`, and the formatter blocks this class of error in general.
 
-### Örnek kayıtlar (canlı çalıştırmadan)
+### Sample records (without a live run)
 
 ```json
 {"ts":"2026-11-22T07:41:01.430Z","severity":"NOTICE","event":"mo.process.start","app":"mo-demo","host":"fedora","pid":49864,"role":"broker","log_targets":"file:/tmp/mo_siem.jsonl stdout","log_format":"json","msg":"mo_pubsub_demo starting as broker"}
@@ -61,36 +61,36 @@ Her kayıtta şu alanlar vardır (üç formatta da aynı anlamlarla):
 <133>1 2026-11-22T07:41:06.537Z fedora mo-demo 49931 mo.transport.backend.start [mo@32473 severity="NOTICE" event="mo.transport.backend.start" backend="zmq" bind_host="localhost" bind_port="6700" uri_port="6666" service_map="custom"] starting malzmq transport on localhost:6700
 ```
 
-## 4. Olay kataloğu (`event`)
+## 4. Event catalog (`event`)
 
-`event` alanı SIEM saved search'in anahtarıdır; **metin (`msg`) değişir, event değişmez.** Yeni event eklerken bu tabloyu da güncelle.
+The `event` field is the key of SIEM saved searches; **the text (`msg`) changes, the event does not.** When adding a new event, also update this table.
 
-| `event` | Seviye | Nerede | Alanlar |
+| `event` | Level | Where | Fields |
 |---|---|---|---|
 | `mo.process.start` | NOTICE | `demo/src/app_log.c` | `role`, `log_targets`, `log_format` |
 | `mo.process.stop` | NOTICE | `demo/src/app_log.c` | `role`, `stats` (`tx=.. rx=.. errors=..`), `fallback_events` |
-| `mo.transport.backend.start` | NOTICE | `maldds/backend_zmq.c` | `backend`, `bind_host`, **`bind_port` = soketin gerçekten bağlandığı port**, `uri_port` = URI taban portu, `service_map` |
+| `mo.transport.backend.start` | NOTICE | `maldds/backend_zmq.c` | `backend`, `bind_host`, **`bind_port` = the port the socket actually bound**, `uri_port` = URI base port, `service_map` |
 | `mo.transport.backend.start_failed` | ERR | `maldds/backend_zmq.c` | `backend`, `rc` |
 | `mo.transport.backend.stop` | NOTICE | `maldds/backend_zmq.c` | `backend` |
-| `mo.transport.route.unmapped` | WARNING | `maldds/backend_zmq.c` | `uri`, `port`, `reason` — **çok süreçli çalışmada `--map` eksikse trafiğin sessizce kendi portuna dönmesinin tek göstergesi** |
-| `mo.routing.decide` | INFO (redd: WARNING) | `maldds/mo_router_emit.c` (B-042; demo gönderim yolu `demo/src/app_router.c` üzerinden besler) | `backend` (gerçek taşıyıcı), `policy_backend` (motorun tercihi), `decision` (`override/type_rule/size_threshold/qos/fallback/unavailable`), `reason`, `size_bytes`, `area`, `service`, `operation`, `qos`, `interaction`, `msg_id`, `latency_us`, `status`, `fell_back` — **yönlendirme kararlarının sorgulanabilir kalıtı** |
-| `mo.routing.stats` | INFO | `maldds/mo_router_emit.c` (B-042; pencere kapanışı + süreç sonu flush) | `backend`, `state`, `tx`, `rx`, `errors`, `p50_us`, `p99_us`, `fallback_events`, `window_sec` — **pencere bazlı sağlık özeti** |
-| `mo.routing.probe` | DEBUG | `tools/mo_router_probe.c` | config özeti (backend/kural/eşik sayısı) |
-| `mo.log.unnamed` | — | formatter | `event` geçilmemişse placeholder |
+| `mo.transport.route.unmapped` | WARNING | `maldds/backend_zmq.c` | `uri`, `port`, `reason` — **in multi-process runs the only sign that traffic is silently returning to its own port because `--map` is missing** |
+| `mo.routing.decide` | INFO (rejection: WARNING) | `maldds/mo_router_emit.c` (B-042; the demo send path feeds it via `demo/src/app_router.c`) | `backend` (real carrier), `policy_backend` (engine preference), `decision` (`override/type_rule/size_threshold/qos/fallback/unavailable`), `reason`, `size_bytes`, `area`, `service`, `operation`, `qos`, `interaction`, `msg_id`, `latency_us`, `status`, `fell_back` — **queryable trail of routing decisions** |
+| `mo.routing.stats` | INFO | `maldds/mo_router_emit.c` (B-042; window close + end-of-process flush) | `backend`, `state`, `tx`, `rx`, `errors`, `p50_us`, `p99_us`, `fallback_events`, `window_sec` — **window-based health summary** |
+| `mo.routing.probe` | DEBUG | `tools/mo_router_probe.c` | config summary (backend/rule/threshold counts) |
+| `mo.log.unnamed` | — | formatter | placeholder when `event` was not provided |
 
-Faz 2c policy/router (`mo.routing.*`) ve Faz 3 REST (`mo.api.*`) event'leri eklendiğinde bu tablo büyür.
+This table grows when the Phase 2c policy/router (`mo.routing.*`) and Phase 3 REST (`mo.api.*`) events are added.
 
-## 5. SIEM entegrasyonu
+## 5. SIEM integration
 
-### A) JSON + dosya (önerilen; kapalı ağa en uygun)
+### A) JSON + file (recommended; best fit for a closed network)
 
 ```bash
 MO_LOG_FORMAT=json MO_LOG_FILE=/var/log/mo/mo.jsonl ./mo_pubsub_demo --role broker
 ```
 
-- **Filebeat / Fluent Bit / Vector / Loki**: `json` parser + `ts` alanını `@timestamp` yap. Kayıt tek satır, multiline birleştirme gerekmez.
-- Her kayıt anında flush edilir; tail'leyen shipper bekleyen satır göremez. Disk senkron maliyeti bilinçli seçim, transport'u etkilemez.
-- Elastic için önerilen eşleme: `event.action = event`, `process.pid = pid`, `host.name = host`.
+- **Filebeat / Fluent Bit / Vector / Loki**: `json` parser + map the `ts` field to `@timestamp`. Records are one line; no multiline merging needed.
+- Every record is flushed immediately; a tailing shipper never sees a pending line. The disk-sync cost is a deliberate choice and does not affect the transport.
+- Suggested Elastic mapping: `event.action = event`, `process.pid = pid`, `host.name = host`.
 
 ### B) Syslog (Splunk / QRadar / ArcSight)
 
@@ -98,34 +98,34 @@ MO_LOG_FORMAT=json MO_LOG_FILE=/var/log/mo/mo.jsonl ./mo_pubsub_demo --role brok
 MO_LOG_FORMAT=rfc5424 MO_LOG_SYSLOG=siem.internal:514 ./mo_pubsub_demo --role subscriber
 ```
 
-- UDP 514 varsayılan; TCP collector için `MO_LOG_SYSLOG_PROTO=tcp` (RFC 6587 octet-counted).
-- SD-ID **`mo@32473`** (32473 = IANA "documentation" PEN'i; private SD-ID için geleneksel seçim). QRadar/ARCSIGHT ayrıştırıcıları bu SD elementine kurulur.
-- Facility `local0` (16) → `local0.*` kuralı ile collector'a yönlendirilir.
-- Windows'ta UDP/TCP sink'i `ws2_32` ister; `mo_dds` hedefi bunu otomatik linkler.
+- UDP 514 by default; for a TCP collector use `MO_LOG_SYSLOG_PROTO=tcp` (RFC 6587 octet-counted).
+- SD-ID **`mo@32473`** (32473 = IANA "documentation" PEN; the traditional choice for a private SD-ID). QRadar/ARCSIGHT parsers are set up on this SD element.
+- Facility `local0` (16) → routed to the collector with a `local0.*` rule.
+- On Windows the UDP/TCP sink requires `ws2_32`; the `mo_dds` target links it automatically.
 
-### C) İnsan gözü
+### C) Human eye
 
-`MO_LOG_FORMAT=text` (varsayılan) + stdout: `ts SEVERITY [app:pid] event k=v | msg`.
+`MO_LOG_FORMAT=text` (default) + stdout: `ts SEVERITY [app:pid] event k=v | msg`.
 
-### Saved search örnekleri
+### Saved search examples
 
 ```
-# Transport bir daha hiç başlamadıysa:
+# If the transport never started again:
 event="mo.transport.backend.start_failed"
 
-# Kayıp --map (yanlış port haritası) — sessiz veri kaybının öncüsü:
+# Missing --map (wrong port map) — precursor of silent data loss:
 event="mo.transport.route.unmapped"
 
-# Proses kaç mesaj görmüş (uyarı eşiği buna kurulur):
+# How many messages a process saw (alert threshold is set on this):
 event="mo.process.stop" | table host, role, stats, fallback_events
 ```
 
-## 6. Programatik kullanım (C)
+## 6. Programmatic usage (C)
 
 ```c
 #include "momaldds/mo_log.h"
 
-mo_log_init_env("mo_api_server");                    /* env'den okur */
+mo_log_init_env("mo_api_server");                    /* reads from env */
 
 mo_log_write(MO_LOG_INFO, "mo.api.request", "handled %s in %u us", path, us);
 
@@ -135,27 +135,27 @@ f[1].key = "area";      f[1].value = "1";
 mo_log_write_fields(MO_LOG_WARNING, "mo.routing.fallback", f, 2,
                     "moved %s traffic to %s", svc, "cyclone");
 
-mo_log_shutdown();                                    /* flush + sink kapat */
+mo_log_shutdown();                                    /* flush + close sinks */
 ```
 
-Kurallar:
-- Pahalı metin üretme: `if (mo_log_enabled(MO_LOG_DEBUG)) { ... }` ile koru.
-- `fields` içindeki dizeler çağrı boyunca geçerli olmalı (kopyalanmaz).
-- Loglama **asla süreci düşürmez**: sink açılamazsa stderr'e uyarı yazılır, transport çalışmaya devam eder.
-- `mo_log_init` tekrar çağrılabilir (config'i yeniden okuyan REST sunucusu için sink'ler değişir).
+Rules:
+- Do not produce expensive text: guard with `if (mo_log_enabled(MO_LOG_DEBUG)) { ... }`.
+- Strings inside `fields` must stay valid for the duration of the call (they are not copied).
+- Logging **never brings the process down**: if a sink cannot be opened, a warning is written to stderr and the transport keeps running.
+- `mo_log_init` may be called again (for the REST server that re-reads config the sinks change).
 
-## 7. Testler ve bilinen sınırlar
+## 7. Tests and known limits
 
-- `tests/test_log_fields.cpp` — JSON şeması, kaçışlar, **rezerv anahtar regresyonu**, ölç/truncate sözleşmesi.
-- `tests/test_log_syslog.cpp` — RFC 5424 PRI + HEADR + SD kaçışı, NIL (`-`) yer tutucuları, text biçimi.
-- `tests/test_service_map.cpp`, `tests/test_map_args.cpp` — routing/CLI saf mantığı.
-- Çalıştırma: `ctest` (veya `./build-zmq/tests/mo_unit_tests`). Bu testler **ağ/disk gerektirmez**; format sözleşmesi burada kilitlidir.
-- **Canlı bağlantı kontrolü:** `scripts/check_logging.sh [build-dir]` — üç rolü gerçekten çalıştırır, yazılan JSON'u satır satır parse edip **çift anahtar** avlar, sonra UDP collector açıp RFC 5424 kayıtlarının gerçekten teslim edildiğini doğrular (SIEM olmadan SIEM testi). Portlar OS'tan alınır, paralel çalışmaya izin verir; deploy sonrası smoke test olarak da çalıştırılabilir.
+- `tests/test_log_fields.cpp` — JSON schema, escaping, **reserved-key regression**, measure/truncate contract.
+- `tests/test_log_syslog.cpp` — RFC 5424 PRI + HEADR + SD escaping, NIL (`-`) placeholders, text format.
+- `tests/test_service_map.cpp`, `tests/test_map_args.cpp` — routing/CLI pure logic.
+- Run: `ctest` (or `./build-zmq/tests/mo_unit_tests`). These tests **need no network/disk**; the format contract is locked here.
+- **Live connection check:** `scripts/check_logging.sh [build-dir]` — actually runs the three roles, parses the written JSON line by line and hunts for **duplicate keys**, then opens a UDP collector and verifies RFC 5424 records are actually delivered (SIEM test without a SIEM). Ports are taken from the OS, allowing parallel runs; can also be run as a post-deploy smoke test.
 
-Bilinen sınırlar (bilinçli):
-- **`stats` (`tx/rx/errors`) iki kaynaktır.** ZMQ backend'de mesajlar `mal_ctx` üzerinden doğrudan aktığı için vtable sarmalayıcısının kendi görüşü hâlâ `0` döner; gerçek sayaçlar B-042'de uygulama seviyesindeki gönderim yolu notlarından (`mo_app_router_note_tx/rx` → `mo_backend_t.stats`) beslenir — `mo.process.stop` kaydı artık gerçek tx/rx gösterir. Bu, yalnızca demo süreçlerinin notladığı yolları kapsar: vendor içindeki başka bir gönderim yolu notlanmazsa sayaçlar onu görmez (sessizlik tespiti hâlâ collector tarafındaki ingest boşluğuyla yapılabilir).
-- **Kayıt başına flush** → yüksek mesaj hızında disk I/O ölçümü Faz 2c benchmark'ına bağlanmalı (gerekirse batch/async sink).
-- syslog sink **best-effort**'tur (UDP kaybolabilir; TCP'de collector düşerse kayıt düşer). Güvenilebilir teslim (persistent queue / RELP) kapsam dışı — SIEM tarafının collector'ı buna göre seçilmeli.
-- TLS (RFC 5425 / 6514) **yok**; kapalı ağda genellikle syslog-ng/collector tarafında tünellenir.
-- Kayıt başına satır üst limiti 4 KiB; aşan `msg`/alanlar kesilir (truncate Snprintf sözleşmesiyle ölçülebilir: formatter'ın döndürdüğü değer yazılan uzunluktan büyükse kesilmiştir).
-- Saat sistemi UTC varsayar; `ts` üretiminde clock skew düzeltmesi yapılmaz (SIEM tarafında `ts`'e güven, ingest time'a değil).
+Known limits (deliberate):
+- **`stats` (`tx/rx/errors`) comes from two sources.** In the ZMQ backend messages flow directly through `mal_ctx`, so the vtable wrapper's own view still returns `0`; the real counters are fed in B-042 from application-level send-path notes (`mo_app_router_note_tx/rx` → `mo_backend_t.stats`) — the `mo.process.stop` record now shows real tx/rx. This covers only the paths the demo processes note: if another send path inside the vendor is not noted, the counters will not see it (silent-loss detection can still be done via an ingest gap on the collector side).
+- **Per-record flush** → at high message rates the disk I/O measurement should be tied to the Phase 2c benchmark (batch/async sink if needed).
+- The syslog sink is **best-effort** (UDP can lose; on TCP, records drop if the collector goes down). Reliable delivery (persistent queue / RELP) is out of scope — the SIEM side's collector must be chosen accordingly.
+- TLS (RFC 5425 / 6514) is **not implemented**; on a closed network it is usually tunneled on the syslog-ng/collector side.
+- Per-record line limit is 4 KiB; overflowing `msg`/fields are truncated (the truncate snprintf contract is measurable: if the formatter's return value is greater than the written length, it was truncated).
+- The clock assumes system UTC; no clock-skew correction is done in `ts` production (on the SIEM side trust `ts`, not ingest time).

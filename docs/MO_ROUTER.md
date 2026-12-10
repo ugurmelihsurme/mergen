@@ -1,81 +1,82 @@
-# MO_ROUTER — yönlendirme politikası (B-041) + raporlama (B-042)
+# MO_ROUTER — routing policy (B-041) + reporting (B-042)
 
-> Üst doküman: [PLAN.md](../PLAN.md) · Mimari: [ARCHITECTURE.md](../ARCHITECTURE.md#policy-engine-faz-2c) · API: [`include/momaldds/mo_policy.h`](../include/momaldds/mo_policy.h) + [`include/momaldds/mo_router.h`](../include/momaldds/mo_router.h) · Config: [`config/mo_dds_router.json`](../config/mo_dds_router.json) · Testler: `tests/test_policy.cpp`, `tests/test_policy_config.cpp`, `tests/test_router.cpp` · Araç: `tools/mo_router_probe` · Canlı kanıt: `scripts/check_routing.sh`
+> Parent doc: [PLAN.md](../PLAN.md) · Architecture: [ARCHITECTURE.md](../ARCHITECTURE.md#policy-engine-phase-2c) · API: [`include/momaldds/mo_policy.h`](../include/momaldds/mo_policy.h) + [`include/momaldds/mo_router.h`](../include/momaldds/mo_router.h) · Config: [`config/mo_dds_router.json`](../config/mo_dds_router.json) · Tests: `tests/test_policy.cpp`, `tests/test_policy_config.cpp`, `tests/test_router.cpp` · Tool: `tools/mo_router_probe` · Live evidence: `scripts/check_routing.sh`
 
-## 1. Neden saf fonksiyon
+## 1. Why a pure function
 
-`mo_policy_decide()` bir mesajın **hangi taşıyıcıyla** gideceğine karar verir; mesajı taşımaz.
-Girdi: config + istek + sağlık anlık görüntüsü. Çıktı: backend adı + karar kimliği + gerekçe.
-Ne soket, ne saat, ne JSON, ne ayırma (allocation) — bu yüzden karar davranışı `ctest` ile
-saniyeler içinde kilitlenebiliyor ve backend'ler (ZMQ/Cyclone/FastDDS) geldikçe **değişmiyor**.
+`mo_policy_decide()` decides **which carrier** a message goes on; it does not carry the message.
+Input: config + request + health snapshot. Output: backend name + decision id + reason.
+No sockets, no clock, no JSON, no allocation — which is why the decision behavior can be
+locked with `ctest` in seconds and **does not change** as backends (ZMQ/Cyclone/FastDDS) arrive.
 
-Config yükleme ayrı bir adapter'dır (`maldds/mo_policy_config.c` + cJSON). cJSON'un
-değişmesi karar davranışını etkileyemez: testler JSON'u değil `mo_policy_decide`'ı bağlar.
+Config loading is a separate adapter (`maldds/mo_policy_config.c` + cJSON). A change to cJSON
+cannot affect decision behavior: tests bind `mo_policy_decide`, not JSON.
 
-## 2. Karar sinyalleri (öncelik sırası)
+## 2. Decision signals (priority order)
 
-| # | `decision` | Ne zaman | Not |
+| # | `decision` | When | Note |
 |---|---|---|---|
-| 1 | `override` | İstek `override_backend` taşıyor ve o backend kullanılabilir | Acil kaçış kapısı. `"auto"` = tercih yok (HTTP/JSON çağrıları için). |
-| 2 | `type_rule` | area/service/operation üçlüsüne uyan **ilk** kural | Kural `reason`'ı karar kaydına taşınır. |
-| 3 | `size_threshold` | `size_bytes <= threshold` → `prefer_small`, üstü → `prefer_large` | Eşik **dahil**: 8192 B hâlâ "küçük". |
-| 4 | `qos` | `qos_level >= 3` (onaylı etkileşim) ve seçilen backend ack veremiyor | Kabiliyetli backend yoksa mesaj **reddedilir** — QoS sessizce düşürülmez. |
-| 5 | `fallback` | Seçilen backend kapalı ya da (fallback açıkken) sağlıksız | Önce karşı boyut tercihi, sonra tablodaki ilk kullanılabilir backend. `fell_back=1`. |
-| — | `unavailable` | Hiçbir backend kullanamıyor | `backend=""`, dönüş `-1`. Uydurma yok. |
+| 1 | `override` | The request carries `override_backend` and that backend is available | Emergency escape hatch. `"auto"` = no preference (for HTTP/JSON calls). |
+| 2 | `type_rule` | The **first** rule matching the area/service/operation triple | The rule's `reason` is carried into the decision record. |
+| 3 | `size_threshold` | `size_bytes <= threshold` → `prefer_small`, above → `prefer_large` | Threshold is **inclusive**: 8192 B is still "small". |
+| 4 | `qos` | `qos_level >= 3` (acknowledged interaction) and the selected backend cannot ack | If no capable backend exists the message is **rejected** — QoS is not silently downgraded. |
+| 5 | `fallback` | The selected backend is disabled or unhealthy (fallback on) | First the opposite size preference, then the first available backend in the table. `fell_back=1`. |
+| — | `unavailable` | No backend can be used | `backend=""`, return `-1`. No fabrication. |
 
-Kullanılabilirlik tek bir yükleme bağlıdır:
+Availability depends on a single load:
 
-- `enabled=0` olan backend **hiçbir** adımda seçilmez (config gerçeği).
-- Sağlık yalnızca `fallback.enabled=1` iken yönlendirmeyi değiştirir. Sağlık kaydı
-  olmayan backend sağlıklı sayılır (rapor gelmemesi bütün router'ı durdurmamalı).
-- `healthy=0` **veya** `error_rate >= error_rate_threshold` → sağlıksız (eşik dahil).
+- A backend with `enabled=0` is never selected at **any** step (config is the truth).
+- Health changes routing only while `fallback.enabled=1`. A backend with no health
+  record counts as healthy (a missing report must not stop the whole router).
+- `healthy=0` **or** `error_rate >= error_rate_threshold` → unhealthy (threshold inclusive).
 
-## 3. Config dosyası
+## 3. Config file
 
-`config/mo_dds_router.json` — şema:
+`config/mo_dds_router.json` — schema:
 
-| Anahtar | Tip | Anlamı |
+| Key | Type | Meaning |
 |---|---|---|
-| `backends.<name>.enabled` | bool (varsayılan `true`) | Kapalı backend'e hiç yönlendirilmez |
-| `backends.<name>.supports_qos3` | bool (varsayılan `false`) | QoS 3 (ack) taşıyabilir mi |
-| `backends.<name>.domain` | sayı | Backend'e özgü, policy görmezden gelir |
-| `default_policy.size_threshold_bytes` | pozitif tam sayı | Varsayılan 8192 |
-| `default_policy.prefer_small` / `prefer_large` | isim | Varsayılan `cyclone` / `fastdds` |
-| `type_rules[].match.{area,service,operation}` | tam sayı, eksik = joker | `-1` de jokerdir |
-| `type_rules[].backend` | isim | **`backends` içinde tanımlı olmalı** |
-| `type_rules[].reason` | metin | Karar kaydına taşınır (48 karaktere kırpılır) |
-| `fallback.enabled` | bool | Sağlık nedeniyle yeniden yönlendirme |
-| `fallback.error_rate_threshold` | 0..1 | Sağlıksızlık eşiği |
-| `fallback.window_sec`, `reporting.*` | — | Runtime katmanı için; policy okumaz |
+| `backends.<name>.enabled` | bool (default `true`) | A disabled backend is never routed to |
+| `backends.<name>.supports_qos3` | bool (default `false`) | Can carry QoS 3 (ack) |
+| `backends.<name>.domain` | number | Backend-specific, policy ignores it |
+| `default_policy.size_threshold_bytes` | positive integer | Default 8192 |
+| `default_policy.prefer_small` / `prefer_large` | name | Default `cyclone` / `fastdds` |
+| `type_rules[].match.{area,service,operation}` | integer, missing = wildcard | `-1` is also a wildcard |
+| `type_rules[].backend` | name | **Must be declared in `backends`** |
+| `type_rules[].reason` | text | Carried into the decision record (truncated to 48 chars) |
+| `fallback.enabled` | bool | Re-routing due to health |
+| `fallback.error_rate_threshold` | 0..1 | Unhealthiness threshold |
+| `fallback.window_sec`, `reporting.*` | — | For the runtime layer; policy does not read them |
 
-Belgelenmiş sıkılık kuralları:
+Documented strictness rules:
 
-- **Bilinmeyen anahtar yok sayılır** → yeni config eski binary'de de yüklenir.
-- **Tipi yanlış bilinen anahtar reddedilir**, mesaj anahtarı söyler
+- **Unknown keys are ignored** → a new config also loads on an old binary.
+- **A wrongly typed known key is rejected**, the message names the key
   (`default_policy.size_threshold_bytes: expected a number`).
-- **`backends` bölümü varsayılan tabloyu değiştirir** (eklemez). Dosya "neyin var olduğu"nun
-  tek yetkilisidir; aksi hâlde yalnız cyclone yazan bir dosya fastdds'i sessizce açık bırakırdı.
-- **Kural, tanımlı olmayan backend'e işaret edemez** (`type_rules[0].backend: 'ciclone' is not
-  declared in backends`). Yazım hatası runtime'da asla eşleşmez — bu "rastgele yönlendirme"
-  gibi görünür, o yüzden yükleme hatasıdır.
-- **Tablolar sessizce kırpılmaz**: 16 kuraldan fazlası reddedilir.
-- Yükleme başarısızsa `cfg` **varsayılanlara döner**; yarım yüklenmiş politika olmaz.
+- **The `backends` section replaces the default table** (does not add to it). The file is the
+  single authority for "what exists"; otherwise a file listing only cyclone would silently
+  leave fastdds enabled.
+- **A rule cannot point at an undeclared backend** (`type_rules[0].backend: 'ciclone' is not
+  declared in backends`). A typo never matches at runtime — it looks like "random routing",
+  which is why it is a load error.
+- **Tables are not silently truncated**: more than 16 rules is rejected.
+- If loading fails, `cfg` **reverts to defaults**; there is no half-loaded policy.
 
-## 4. İnceleme: `mo_router_probe`
+## 4. Inspection: `mo_router_probe`
 
-Politikayı canlı sistem olmadan sorar; aynı karar kaydını üretir:
+Asks the policy without a live system; produces the same decision record:
 
 ```sh
 cmake --build build-zmq --target mo_router_probe
-./build-zmq/tools/mo_router_probe --size 512                    # küçük
-./build-zmq/tools/mo_router_probe --size 49152                  # büyük
+./build-zmq/tools/mo_router_probe --size 512                    # small
+./build-zmq/tools/mo_router_probe --size 49152                  # large
 ./build-zmq/tools/mo_router_probe --size 100 --area 1 --service 2 --operation 5
 ./build-zmq/tools/mo_router_probe --size 256 --qos 3
 ./build-zmq/tools/mo_router_probe --size 256 --unhealthy cyclone:0.5
 ./build-zmq/tools/mo_router_probe --backend zmq --size 100
 ```
 
-Gerçek çıktılar (2026-11-22):
+Real outputs (2026-11-22):
 
 ```
 backend=cyclone  decision=size_threshold reason=-                          fell_back=0
@@ -87,9 +88,9 @@ backend=zmq      decision=override       reason=-                          fell_
 backend=-        decision=unavailable    reason=no backend available ...    fell_back=0
 ```
 
-Çıkış kodları (script dostu): `0` yönlendirildi · `2` config/kullanım hatası · `3` politika reddetti.
+Exit codes (script-friendly): `0` routed · `2` config/usage error · `3` policy rejected.
 
-SIEM kaydı olarak:
+As a SIEM record:
 
 ```sh
 MO_LOG_FORMAT=json ./build-zmq/tools/mo_router_probe --size 49152
@@ -99,59 +100,59 @@ MO_LOG_FORMAT=json ./build-zmq/tools/mo_router_probe --size 49152
  "msg":"policy chose fastdds (size_threshold)"}
 ```
 
-## 5. Çalışma-zamanı bağlantısı (B-042)
+## 5. Runtime wiring (B-042)
 
-B-041 saf karar motorunu teslim etmişti; B-042 bunu demo süreçlerinin **gerçek
-gönderim yoluna** bağlar. Vendor ağacına (`ccsdsmo_malc_plusdds/**`) dokunulmaz —
-kayıt noktası, bir mesajın backende verildiği (ya da ondan alındığı) yerdir:
+B-041 delivered the pure decision engine; B-042 wires it into the **real send path** of the
+demo processes. The vendor tree (`ccsdsmo_malc_plusdds/**`) is not touched — the recording
+point is where a message is handed to a backend (or taken from it):
 
 ```
-demo/src/mo_pubsub_demo.c ─ mo_app_router_start(backend_name, g_backend)   ← actor'lar doğmadan
-    │                        (config: MO_ROUTER_CONFIG env ya da build-zamanı
-    │                         varsayılan config/mo_dds_router.json)
-    ├─ app dosyaları (pubsub_app_*.c, invoke_app_*.c)
-    │    her testarea/mal çağrısının etrafında:
+demo/src/mo_pubsub_demo.c ─ mo_app_router_start(backend_name, g_backend)   ← before the actors are born
+    │                        (config: MO_ROUTER_CONFIG env or the build-time
+    │                         default config/mo_dds_router.json)
+    ├─ app files (pubsub_app_*.c, invoke_app_*.c)
+    │    around every testarea/mal call:
     │    t0 = mo_app_router_now_us()          (CLOCK_MONOTONIC µs)
-    │    rc = <gerçek gönderim/alım>
+    │    rc = <real send/receive>
     │    mo_app_router_note_tx(msg, rc, now_us - t0)   /  note_rx()
     │
-    └─ kapanış (B-023 tek çıkış kuralı):
-         mo_app_router_stop()     ← mo_app_log_stop'tan ÖNCE: son kısmi pencere
-         │                           flush edilir, instance detachment
-         mo_app_log_stop()         ← sink'ler kapanır
-         mo_app_destroy_actor() ×N ← actor thread'leri join edilir
+    └─ shutdown (B-023 single-exit rule):
+         mo_app_router_stop()     ← BEFORE mo_app_log_stop: the last partial window
+         │                           is flushed, instance detachment
+         mo_app_log_stop()         ← sinks are closed
+         mo_app_destroy_actor() ×N ← actor threads are joined
          mo_backend_destroy()
-         mo_app_router_shutdown()  ← EN SON: router kilidi serbest bırakılır
+         mo_app_router_shutdown()  ← LAST: the router lock is released
 ```
 
-Tasarım kararları:
+Design decisions:
 
-- **İki fazlı kapanış:** `stop()` ile son `mo.routing.stats` penceresi açık sink'lere
-  basılır; actor thread'leri join edilene kadar `g_started` bayrağı notları no-op'a
-  çevirir (bırakılmış bir mutex'i kilitlemek UB olurdu). `shutdown()` kilidi, her şey
-  bittikten sonra bırakır.
-- **Tek slot:** her demo tam bir backend yaratır; router'a yalnızca o canlı backend
-  kaydedilir (`mo_router_add_backend(name, backend)`), notlar bu adı atfeder. NULL
-  backend'li slotlar stats aynalayamaz; policy ayrışması (§6) zaten belgelidir.
-- **Broker ack/notify'ları da gönderim denemesidir** → onlar da `note_tx`'e bağlanır
-  (`mal_endpoint_return_operation` / `mal_endpoint_init_operation` sarmalları). Hata
-  yolu (`on_notify_error`) diff'i dar tutmak için atlandı.
+- **Two-phase shutdown:** `stop()` prints the last `mo.routing.stats` window to open sinks;
+  until the actor threads are joined, the `g_started` flag turns notes into no-ops
+  (locking a destroyed mutex would be UB). `shutdown()` releases the lock,
+  after everything is done.
+- **Single slot:** each demo creates exactly one backend; only that live backend is
+  registered with the router (`mo_router_add_backend(name, backend)`), notes go through this
+  name. Slots with a NULL backend cannot mirror stats; policy divergence (§6) is already documented.
+- **Broker acks/notifies are also send attempts** → they are also wired to `note_tx`
+  (`mal_endpoint_return_operation` / `mal_endpoint_init_operation` wrappers). The error
+  path (`on_notify_error`) was skipped to keep the diff narrow.
 
-### Kanıt: `scripts/check_routing.sh`
+### Evidence: `scripts/check_routing.sh`
 
-Üç rollü gerçek pubsub senaryosu (broker + publisher + subscriber, dört OS-seçimli
-port, `--map` ile gerçek yanıt yönlendirmesi) `MO_ROUTER_WINDOW_SEC=1` + JSONL log
-dosyasıyla çalıştırılır; dosya satır satır denetlenir:
+A real three-role pubsub scenario (broker + publisher + subscriber, four OS-selected
+ports, real response routing with `--map`) runs with `MO_ROUTER_WINDOW_SEC=1` + a JSONL log
+file; the file is audited line by line:
 
-1. her `mo.routing.decide` kaydı **katı** JSON (çift anahtar reddi) ve tam alan kümesi:
+1. every `mo.routing.decide` record is **strict** JSON (duplicate-key rejection) and has the full field set:
    `backend, policy_backend, decision, reason, fell_back, size_bytes, interaction,
    msg_id, latency_us, status`;
-2. ≥1 `mo.routing.stats` pencere özeti;
-3. tutarlılık: `Σ(stats.tx) == decide sayısı` (her sayılan gönderim denemesi tam bir
-   karar üretir), `tx > 0`, `rx > 0`.
+2. ≥1 `mo.routing.stats` window summary;
+3. consistency: `Σ(stats.tx) == number of decides` (every counted send attempt produces exactly one
+   decision), `tx > 0`, `rx > 0`.
 
-Örnek kayıtlar (testarea trafiği: area=200 → type_rule eşleşmez, karar boyut
-eşiğinden; politika cyclone der, taşıyıcı zmq — §6'daki ayrışmanın canlı kanıtı):
+Sample records (testarea traffic: area=200 → type_rule does not match, the decision comes from
+the size threshold; the policy says cyclone, the carrier is zmq — live evidence of the §6 divergence):
 
 ```json
 {"severity":"INFO","event":"mo.routing.decide","backend":"zmq","policy_backend":"cyclone",
@@ -163,19 +164,19 @@ eşiğinden; politika cyclone der, taşıyıcı zmq — §6'daki ayrışmanın c
  "window_sec":"1","msg":"backend zmq: window closed"}
 ```
 
-Aynı desen invoke demosunda da doğrulandı (consumer→provider `INVOKE` + provider'dan
-ack/response; `decide=3, win_tx=3, win_rx=3`).
+The same pattern was verified in the invoke demo too (consumer→provider `INVOKE` + ack/response
+from the provider; `decide=3, win_tx=3, win_rx=3`).
 
-## 6. Bilinen sınırlar (dürüstçe)
+## 6. Known limits (honestly)
 
-- ~~**Karar ≠ kayıt.**~~ **B-042'de teslim edildi:** karar kaydı (`mo.routing.decide`)
-  ve pencere özeti (`mo.routing.stats`) gerçek gönderim yolunda üretiliyor — bkz. §5.
-  `reason` alanı henüz her daldan anlamlı dolmamaktadır (boyut eşiği dalında boş).
-- **Config'te "enabled" olmak, backend'in var olduğu anlamına gelmez.** Cyclone ve Fast DDS
-  henüz vendor edilmedi (B-020/B-030). Router entegrasyonu, karar verilen backend'i
-  **kayıtlı backend'lerle** kesiştirmek zorunda; probe bunu bilerek yapmaz (config'i denetler).
-  Demo yalnızca kendi canlı backend'ini kaydettiği için `policy_backend != backend`
-  ayrışması normaldir (§5'teki örnek kayıt bunu gösterir).
-- **Discovery düzlemleri ayrıdır:** politika uygulama-içi yönlendirmedir; karşı uçlar her iki
-  taşıyıcıyı dinlemeli ya da bir köprü düğümü kurulmalı (ARCHITECTURE "Policy Engine").
-- Eşik (8192 B) **kalibre edilmemiştir** — B-043 benchmark'ı bu sayıyı ölçümle değiştirecek.
+- ~~**Decision ≠ record.**~~ **Delivered in B-042:** the decision record (`mo.routing.decide`)
+  and the window summary (`mo.routing.stats`) are produced on the real send path — see §5.
+  The `reason` field is not yet filled meaningfully from every branch (empty on the size-threshold branch).
+- **Being "enabled" in the config does not mean the backend exists.** Cyclone and Fast DDS
+  are not vendored yet (B-020/B-030). The router integration must intersect the decided backend
+  with **registered backends**; the probe deliberately does not (it audits the config).
+  Because the demo registers only its own live backend, `policy_backend != backend`
+  divergence is normal (§5's sample record shows this).
+- **Discovery planes are separate:** the policy is in-application routing; the other ends must
+  listen on both carriers or a bridge node must be set up (ARCHITECTURE "Policy Engine").
+- The threshold (8192 B) is **not calibrated** — the B-043 benchmark will change this number with measurements.

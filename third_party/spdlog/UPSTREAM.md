@@ -1,20 +1,20 @@
 # spdlog (vendored)
 
-- Orijin: https://github.com/gabime/spdlog
-- Tag: `v1.14.1` · Lisans: **MIT** (`LICENSE`)
-- Arşiv: `https://github.com/gabime/spdlog/archive/refs/tags/v1.14.1.tar.gz`
+- Origin: https://github.com/gabime/spdlog
+- Tag: `v1.14.1` · License: **MIT** (`LICENSE`)
+- Archive: `https://github.com/gabime/spdlog/archive/refs/tags/v1.14.1.tar.gz`
   - sha256: `1586508029a7d0670dfcb2d97575dcdc242d3868a259742b69f100801ab4e16b`
-- Alınan kısım: **yalnızca `include/spdlog/`** (header-only kullanım). Kaynak
-  ağacı/test/örnekler alınmadı — deploy paketine kaynak kod girmez.
-- Yamalar: **yok.**
-- Neden spdlog: header-only (air-gap build için ayrı CMake hedefi gerekmez),
-  C++11 yeterli, çapraz platform (MSVC/MinGW/GCC), hazır sink'ler:
-  `rotating_file_sink` (JSONL dosya → Filebeat/Fluent Bit/Vector), `udp_sink_st`
+- Part taken: **only `include/spdlog/`** (header-only usage). The source tree/tests/examples
+  were not taken — no source code enters the deploy package.
+- Patches: **none.**
+- Why spdlog: header-only (no separate CMake target needed for the air-gap build),
+  C++11 is enough, cross-platform (MSVC/MinGW/GCC), ready-made sinks:
+  `rotating_file_sink` (JSONL file → Filebeat/Fluent Bit/Vector), `udp_sink_st`
   (RFC 5426 syslog), `tcp_sink_st` (RFC 6587 framed syslog → Splunk/QRadar/ELK),
-  `stdout_sink`. Şema/alan sözlemesi bizde: `maldds/mo_log_fields.c`
-  (RFC 5424 başlığı + JSON escaping + severity eşlemesi; birim testli),
-  spdlog yalnızca seviyeleme/dönüştürme/taşıma katmanı.
-- Derleme notu: `SPDLOG_HEADER_ONLY` tanımlıdır; ek `libspdlog` derlenmez.
-  Windows'ta winsock shim spdlog içinde gelir (`-lws2_32` gerekir).
-- Yayınlanan arayüze sızmaz: yalnızca `maldds/` içinde kullanılır; public header
-  `include/momaldds/mo_log.h` saf C'dir.
+  `stdout_sink`. The schema/field statement is ours: `maldds/mo_log_fields.c`
+  (RFC 5424 header + JSON escaping + severity mapping; unit-tested),
+  spdlog is only the leveling/formatting/transport layer.
+- Build note: `SPDLOG_HEADER_ONLY` is defined; no extra `libspdlog` is compiled.
+  On Windows the winsock shim ships inside spdlog (`-lws2_32` is required).
+- No leak into the published interface: used only inside `maldds/`; the public header
+  `include/momaldds/mo_log.h` is pure C.
