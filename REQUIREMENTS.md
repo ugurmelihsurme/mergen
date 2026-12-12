@@ -11,7 +11,7 @@ Status codes: ⏳ TODO · 🔨 IN_PROGRESS · ✅ DONE (with evidence)
 | REQ-BUILD-01 | `cmake --build` compiles `malutil→malattributes→mal→malbinary→malsplitbinary` in a single tree (no install-prefix bootstrap loop) | 0 | [B-001](BACKLOG.md#b-001) | ✅ |
 | REQ-BUILD-02 | MAL Binary encode/decode roundtrip test runs, exit 0 | 0 | [B-002](BACKLOG.md#b-002) | ✅ |
 | REQ-BUILD-03 | Static (default) and shared linking; Release+Debug | 0 | [B-003](BACKLOG.md#b-003) | ✅ |
-| REQ-VEND-01 | All 3rd-party dependencies as source in the repo; the build needs no internet | 0+ | [B-010](BACKLOG.md#b-010), [B-020](BACKLOG.md#b-020), [B-030](BACKLOG.md#b-030) | ⏳ |
+| REQ-VEND-01 | All 3rd-party dependencies as source in the repo; the build needs no internet | 0+ | [B-010](BACKLOG.md#b-010), [B-020](BACKLOG.md#b-020), [B-030](BACKLOG.md#b-030) | ✅ |
 | REQ-PORT-01 | Windows-portable sources (compat shim: sys/time.h etc.); MinGW cross-compile smoke passes | 0 | [B-004](BACKLOG.md#b-004) | ⛔ BLOCKED (root install: `sudo dnf install mingw64-gcc-c++ mingw64-libstdc++`) |
 | REQ-DEP-01 | ZMQ transport module (`malzmq`) builds, implements the backend vtable | 1 | [B-011](BACKLOG.md#b-011), [B-012](BACKLOG.md#b-012) | ✅ |
 | REQ-FUNC-01 | PubSub demo: 2 processes, Update/Subscribe over ZMQ | 1 | [B-013](BACKLOG.md#b-013) | ✅ |

@@ -21,13 +21,13 @@
 | 0 | mal chain builds in-tree; encoding roundtrip; compat shim; option skeleton | `testencoding` exit 0; MinGW smoke | 🔨 5/7 (B-004 ⛔, B-006 open) | [B-000..006](BACKLOG.md#b-000) |
 | 1 | libzmq vendor, malzmq, `backend_ops.h` vtable, pubsub+invoke demos, unit test infra, continue-without-asking + stall check | two-process live demo | ✅ 7/7 | [B-010..016](BACKLOG.md#b-010) |
 | 2a | cyclonedds vendor, Cyclone backend smoke, maldds_core mapping, demos on Cyclone | smoke ctest + same demo over DDS | ✅ 4/4 (B-020/B-021/B-022/B-023) | [B-020..023](BACKLOG.md#b-020) |
-| 2b | fastdds vendor + C wrapper backend | same demo over FastDDS | ⏳ 0/2 | [B-030..031](BACKLOG.md#b-030) |
+| 2b | fastdds vendor + C wrapper backend | same demo over FastDDS | 🔨 1/2 (B-030 ✅, B-031 open) | [B-030..031](BACKLOG.md#b-030) |
 | 2c | Policy engine + fallback + JSONL/JSON reporting + benchmark | large/small messages route automatically, JSONL evidence | 🔨 2/3 (B-041/B-042 ✅, B-043 open) | [B-041..043](BACKLOG.md#b-041) |
 | 3 | Facade C API, REST JSON (NiFi compatible), deploy packages | clean-checkout offline build + package demo | ⏳ 0/5 | [B-051..063](BACKLOG.md#b-051) |
 
 Extra: [Observability](BACKLOG.md#b-070) (B-070 logging, test infrastructure inside B-015) ✅ completed.
 
-**Next task: B-030** (fastdds + fastcdr + foonathan_memory vendoring + build; REQ-VEND-01) — depends B-020 pattern ✅ (code-level independent); **network download approved by the user 2026-12-12**. B-043 (threshold calibration) and B-031 (FastDDS C wrapper) are gated on this. Rationale and first step in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
+**Next task: B-031** (FastDDS backend C wrapper; pubsub/invoke pass; REQ-FUNC-04) — depends B-030 ✅ (vendored 3.6.3 + offline static build green 2026-12-12). B-043 (threshold calibration) follows B-031 — the benchmark needs a working FastDDS path. Rationale and first step in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
 
 ## Blockers and replanning
 > When the one-hour rule fires (`scripts/stall_check.sh` rc=2), **one line** is written here:

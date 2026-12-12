@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## 2026-12-12 — B-030 ✅: Fast DDS 3.6.3 vendored + offline static build (REQ-VEND-01)
+- **Scope:** `third_party/fastdds/` = v3.6.3 tag archive (sha256 `5e1b8b97…82650f`,
+  ~103 MB / 5620 files tracked) with the submodule pins expanded as commit archives
+  (fastcdr `6dc3f359` = v2.3.8, asio `ed6aa8a1` = 1.34.2, tinyxml2 `8c8293ba` = 6.0.0 —
+  sha256s in `third_party/fastdds/UPSTREAM.md`); `third_party/foonathan_memory/` =
+  v0.7-4 (129 files; the upstream `foonathan_memory_vendor` wrapper git-clones at
+  configure time → air-gap violation, so the library is vendored directly and surfaced
+  through the first-party shim `cmake/shim/foonathan_memory/foonathan_memory-config.cmake`).
+  **No vendor file edited** (only `.gitignore`/`.gitmodules` git metadata removed,
+  rule 8b precedent).
+- **Integration:** root `CMakeLists.txt` option `MO_TRANSPORT_DDS_FASTDDS` (default OFF,
+  directory-scoped variables — Cyclone precedent): in-tree `THIRDPARTY_{fastcdr,Asio,TinyXML2}=ON FORCE`,
+  `SECURITY/NO_TLS/SQLITE3_SUPPORT/EPROSIMA_BUILD/COMPILE_TOOLS/BUILD_TESTING/FOONATHAN_MEMORY_BUILD_TOOLS=OFF`,
+  `CMAKE_SKIP_INSTALL_RULES=ON`; preset `linux-x64-fastdds`; `.gitignore` exception for the
+  shim's package-config file (shims are source, not generated artifacts).
+- **Evidence:** `cmake --preset linux-x64-fastdds` rc=0 · full build rc=0 (0 errors) →
+  static `libfastdds.a` 39 MB + `libfastcdr.a` 202 KB + `libfoonathan_memory-0.7.4.a`
+  708 KB · ctest 5/5 in the fastdds tree · `NO_TLS` proven (zero `SSL_/EVP_/CRYPTO_/OPENSSL_`
+  undefined symbols; `LINK_SSL` absent from the cache) · tinyxml2 consumed (237 symbol hits,
+  compiled from source) · `check_vendor_complete.sh` OK (8124 files) · `scripts/verify.sh`
+  matrix (plain/zmq/cyclone) **GREEN** — default tree unaffected · `check_tracking.sh` OK.
+- **Pointer:** moved B-030 → **B-031** (FastDDS C wrapper is the direct continuation;
+  B-043's threshold benchmark needs a *working* FastDDS path, so it follows B-031).
+
 ## 2026-12-10 — B-051 ✅: pure-C facade `libmomaldds` with frozen contract + Catch2 contract tests (REQ-API-01)
 - **Scope:** `include/momaldds/mo_maldds.h` (public C API: init/publish/subscribe/invoke/register;
   no DDS/MAL types leak), `maldds/mo_maldds.c` (~329 lines, static library
