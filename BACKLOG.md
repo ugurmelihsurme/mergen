@@ -5,9 +5,9 @@
 
 ## 📍 WHERE WE ARE
 
-**NEXT TASK: B-043** — Dual-transport fan-out in the router (ZMQ + DDS simultaneously) → REQ-API-03 · *next:* depends on **B-023 ✅ + B-030**; single-transport build only today, not measurable until both backends are vendored.
-*Rationale:* first interface-freezing item (REQ-API-01). Its dependency B-042 is ✅ — the counter/report shape is settled — so nothing blocks it. Size L: split into header + contract tests (red) → implementation against `maldds_core`/`mo_router` → demo/example wiring; commit per slice.
-*First step:* write `mo_maldds.h` (the frozen contract) + the Catch2 contract tests and see them red; then implement until green, `scripts/verify.sh` before closing. The just-closed B-071 record stays in the Documentation section (Docs 1/1 ✅).
+**NEXT TASK: B-043** — Size-based benchmark; threshold calibration report → REQ-FUNC-06 · *next:* p50/p99 measurement tool for small/large messages; reports whether the 8192 B default threshold is calibrated · **depends: B-020 ✅ + B-030 (open — FastDDS vendoring awaits network-download approval).**
+*Rationale (corrected 2026-12-12):* the pointer text written at the B-051 close-out described a "dual-transport fan-out" that is **not** this item — `check_tracking.sh` audits IDs, not prose, so the wrong description passed; `stall_check.sh` rc=2 (39h44m) surfaced it on resumption. B-043 cannot start until B-030 vendors the second backend: locked decision #1 makes FastDDS the large-message backend, so a ZMQ↔DDS threshold calibration is meaningless with a single transport. Unblocked alternative needing no network: **B-061** (packaging, depends B-051 ✅).
+*First step:* one user decision — approve the B-030 download (pointer → B-030) or reorder to B-061; then TDD per the item's `next:` field.
 
 **Verified baseline (2026-11-22):** `mo_unit_tests` **38 test cases / 317 assertions** + encoding roundtrip + `tracking` + `vendor_complete` (`ctest` **4/4**) · zmq and cyclone trees configure+build+ctest rc=0 from a **fresh clone** · `scripts/check_logging.sh` rc=0 (12 JSONL records, no duplicate keys; 4 RFC 5424 records to the UDP syslog collector) · `mo_router_probe` 6/6 scenarios + red path rc=3 · **Cyclone 0.10.5 builds in-tree** (`lib/libddsc.a`, `T dds_create_participant`, 0 errors) · default tree unaffected · working tree clean.
 
@@ -16,7 +16,7 @@
 | Order | ID | Depends | Size | Risk / note |
 |---|---|---|---|---|
 | 1 | ~~B-051~~ ✅ | — | L | done 2026-12-10 — facade frozen, contract tests green; packaging tail lives in B-061 |
-| 2 | [B-043](#b-043) | **B-023 ✅ + B-030** | M | **next**: not measurable today: single-transport build only |
+| 2 | [B-043](#b-043) | B-020 ✅ + **B-030 open** | M | gated: threshold calibration meaningless with a single transport; needs B-030 (network approval). Unblocked alternative: B-061 |
 | 3 | [B-030](#b-030) | B-020 pattern ✅ | **XL** | heaviest vendor (fastcdr + foonathan_memory) — **awaiting network-download approval** |
 | 4 | [B-031](#b-031) | B-030 | M | C++→C wrapper |
 | 5 | [B-052](#b-052) | B-051 | M | cpp-httplib vendor (single header) |
