@@ -5,9 +5,9 @@
 
 ## 📍 WHERE WE ARE
 
-**NEXT TASK: B-043** — Size-based benchmark; threshold calibration report → REQ-FUNC-06 · *next:* p50/p99 measurement tool for small/large messages; reports whether the 8192 B default threshold is calibrated · **depends: B-020 ✅ + B-030 (open — FastDDS vendoring awaits network-download approval).**
-*Rationale (corrected 2026-12-12):* the pointer text written at the B-051 close-out described a "dual-transport fan-out" that is **not** this item — `check_tracking.sh` audits IDs, not prose, so the wrong description passed; `stall_check.sh` rc=2 (39h44m) surfaced it on resumption. B-043 cannot start until B-030 vendors the second backend: locked decision #1 makes FastDDS the large-message backend, so a ZMQ↔DDS threshold calibration is meaningless with a single transport. Unblocked alternative needing no network: **B-061** (packaging, depends B-051 ✅).
-*First step:* one user decision — approve the B-030 download (pointer → B-030) or reorder to B-061; then TDD per the item's `next:` field.
+**NEXT TASK: B-030** — fastdds + fastcdr + foonathan_memory vendoring + build → REQ-VEND-01 · *next:* repeat the vendor discipline established in B-020 (3 sources, the heaviest); option `MO_TRANSPORT_DDS_FASTDDS` default OFF · **depends: B-020 pattern ✅ (code-level independent).**
+*Rationale:* **network download approved by the user 2026-12-12** (the stall clock fired; the approval question is answered in PLAN.md "Blockers and replanning"). B-043 (size-based benchmark / threshold calibration) is gated on this item: locked decision #1 makes FastDDS the large-message backend, so a ZMQ↔DDS threshold calibration is meaningless without it. B-031 (FastDDS C wrapper) and B-043 both wait on this landing.
+*First step:* pick the versions (VENDOR.md row says "to be chosen" — Cyclone precedent: a mature stable release, no bleeding edge), download the three tarballs with sha256 verification, vendor **as-is** + `UPSTREAM.md` per source + git tracking (`check_vendor_complete.sh` must stay green); then CMake integration behind the default-OFF option (directory-scoped variables, no vendor file edited); then an in-tree build smoke (`build-fastdds` tree, library symbols present). Commit per slice.
 
 **Verified baseline (2026-11-22):** `mo_unit_tests` **38 test cases / 317 assertions** + encoding roundtrip + `tracking` + `vendor_complete` (`ctest` **4/4**) · zmq and cyclone trees configure+build+ctest rc=0 from a **fresh clone** · `scripts/check_logging.sh` rc=0 (12 JSONL records, no duplicate keys; 4 RFC 5424 records to the UDP syslog collector) · `mo_router_probe` 6/6 scenarios + red path rc=3 · **Cyclone 0.10.5 builds in-tree** (`lib/libddsc.a`, `T dds_create_participant`, 0 errors) · default tree unaffected · working tree clean.
 
@@ -16,8 +16,8 @@
 | Order | ID | Depends | Size | Risk / note |
 |---|---|---|---|---|
 | 1 | ~~B-051~~ ✅ | — | L | done 2026-12-10 — facade frozen, contract tests green; packaging tail lives in B-061 |
-| 2 | [B-043](#b-043) | B-020 ✅ + **B-030 open** | M | gated: threshold calibration meaningless with a single transport; needs B-030 (network approval). Unblocked alternative: B-061 |
-| 3 | [B-030](#b-030) | B-020 pattern ✅ | **XL** | heaviest vendor (fastcdr + foonathan_memory) — **awaiting network-download approval** |
+| 2 | [B-030](#b-030) | B-020 pattern ✅ | **XL** | **next**: heaviest vendor (fastdds + fastcdr + foonathan_memory) — network download **approved 2026-12-12** |
+| 3 | [B-043](#b-043) | B-020 ✅ + **B-030** | M | gated on B-030: threshold calibration meaningless with a single transport |
 | 4 | [B-031](#b-031) | B-030 | M | C++→C wrapper |
 | 5 | [B-052](#b-052) | B-051 | M | cpp-httplib vendor (single header) |
 | 6 | [B-061](#b-061) | B-051 | M | `find_package(moMalDDS)` packaging |

@@ -27,7 +27,7 @@
 
 Extra: [Observability](BACKLOG.md#b-070) (B-070 logging, test infrastructure inside B-015) ✅ completed.
 
-**Next task: B-043** (Size-based benchmark; threshold calibration report; REQ-FUNC-06) — depends B-020 ✅ + **B-030 open** (FastDDS vendoring awaits network-download approval); unblocked alternative: B-061 (packaging, depends B-051 ✅). Pointer decision pending one user question; see [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE".
+**Next task: B-030** (fastdds + fastcdr + foonathan_memory vendoring + build; REQ-VEND-01) — depends B-020 pattern ✅ (code-level independent); **network download approved by the user 2026-12-12**. B-043 (threshold calibration) and B-031 (FastDDS C wrapper) are gated on this. Rationale and first step in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
 
 ## Blockers and replanning
 > When the one-hour rule fires (`scripts/stall_check.sh` rc=2), **one line** is written here:
