@@ -133,6 +133,58 @@ if(MO_TRANSPORT_DDS_CYCLONE)
   add_subdirectory(third_party/cyclonedds)
 endif()
 
+# ---------------------------------------------------------------------------
+# Fast DDS backend vendor tree (B-030). Third-party: eProsima Fast DDS 3.6.3
+# (Apache-2.0) + Fast-CDR 2.3.8 (LGPL-2.1-only w/ AutoSell exception) — see
+# third_party/fastdds/UPSTREAM.md + third_party/foonathan_memory/UPSTREAM.md.
+# Opt-in, default OFF; with the option OFF neither subtree is added (same
+# pattern as Cyclone above, B-020).
+#
+# Heaviest vendor so far (~5.7k files). The v3.6.3 tag archive ships NO git
+# submodule content, so the three pins were expanded as commit archives under
+# third_party/fastdds/thirdparty/: fastcdr (6dc3f35), asio (ed6aa8a),
+# tinyxml2 (8c8293b) — byte-faithful to `git submodule update`, air-gap safe.
+# THIRDPARTY=ON makes the vendor macros prefer those in-tree copies and
+# THIRDPARTY_UPDATE=OFF guarantees they never `git` anything; THIRDPARTY_<pkg>=FORCE
+# additionally short-circuits the "system package" find (VENDOR.md rule 2:
+# system packages are never linked).
+#
+# foonathan_memory is NOT a fastdds submodule: fastdds calls a bare
+# `find_package(foonathan_memory REQUIRED)` (third_party/fastdds/
+# CMakeLists.txt:262), which upstream satisfies via the `foonathan_memory_vendor`
+# wrapper that git-clones at configure time — an air-gap violation. Instead the
+# library is vendored separately (third_party/foonathan_memory/, Zlib), added
+# here BEFORE Fast DDS configures, and surfaced to the vendor's find_package
+# through the first-party no-op config shim cmake/shim/foonathan_memory/.
+#
+# Same CMP0077 NEW discipline as Cyclone: directory-scoped normal variables
+# that the vendor's option() calls honour (vendor cmake_minimum_required is
+# 3.22 ≥ 3.13). The vendor macros still create a few THIRDPARTY* cache
+# entries — upstream behaviour — but every read sees our values first.
+# ---------------------------------------------------------------------------
+if(MO_TRANSPORT_DDS_FASTDDS)
+  set(THIRDPARTY           ON)    # use in-tree thirdparty/{fastcdr,asio,tinyxml2}
+  set(THIRDPARTY_UPDATE    OFF)   # never `git submodule update` (air-gap; vendored)
+  set(THIRDPARTY_fastcdr   FORCE) # never fall back to a system fastcdr
+  set(THIRDPARTY_Asio      FORCE) # ditto asio (FindAsio points at vendored headers)
+  set(THIRDPARTY_TinyXML2  FORCE) # ditto tinyxml2 (FindTinyXML2 builds vendored source)
+  set(BUILD_SHARED_LIBS    OFF)   # locked static deploy → FASTDDS_STATIC auto-ON
+  set(SECURITY             OFF)   # identity/crypto layer out of scope (B-031 decision)
+  set(NO_TLS               ON)    # never link system OpenSSL (air-gap)
+  set(SQLITE3_SUPPORT      OFF)   # persistence out of scope; no system sqlite3
+  set(EPROSIMA_BUILD       OFF)   # vendor default: no tools/examples/tests sweep
+  set(COMPILE_TOOLS        OFF)   # fds/fastdds CLI tools are not part of the library deploy
+  set(BUILD_TESTING        OFF)   # vendor tests must not join our ctest set
+  set(FOONATHAN_MEMORY_BUILD_TOOLS OFF) # the memory library only, not its tools
+  # Packaging is ours (B-061): keep both vendors' install()/export rules out.
+  set(CMAKE_SKIP_INSTALL_RULES ON)
+  add_subdirectory(third_party/foonathan_memory)
+  # Point the vendor's bare find_package(foonathan_memory REQUIRED) at the
+  # first-party shim (config mode) instead of any installed system package.
+  set(foonathan_memory_DIR "${CMAKE_SOURCE_DIR}/cmake/shim/foonathan_memory")
+  add_subdirectory(third_party/fastdds)
+endif()
+
 # Generated CCSDS test types used by the demo (B-013). Transport-agnostic —
 # links only mal/malbinary/malsplitbinary — so the demo builds for either
 # transport; the cyclone tree uses the pthread actor shim instead of the

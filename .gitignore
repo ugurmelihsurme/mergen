@@ -55,6 +55,10 @@ x64/
 *ConfigVersion.cmake
 *-targets.cmake
 *Targets.cmake
+# ...but first-party package-config SHIMS are source, not generated (B-030):
+# cmake/shim/foonathan_memory/ shadows the vendor's air-gap-violating
+# foonathan_memory_vendor wrapper. Negation must come after the patterns above.
+!cmake/shim/**
 
 # Vendor download/temp leftovers
 *.tar.gz
