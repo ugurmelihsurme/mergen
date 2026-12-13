@@ -190,13 +190,17 @@ English. The full guard table and the workflow live in the
 
 ## Why "Mergen"?
 
-In Turkic tradition **Mergen** is the deity of wisdom and abundance, drawn with bow and arrow
-on the seventh heaven of the sky — and the word itself means *archer* in the Turkic languages,
-*the wise one* in Mongolian. That is exactly what this stack does: like a master archer it
-reads every message and looses it at the right carrier — no message misses its mark, no
-decision is made without foresight. The emblem is the bow, the arrow and the node it is aimed
-at; **Mergen is the brand**, while the technical identifiers (`mo_dds_app`, `mo_*`,
-`momaldds`) stay exactly as they are.
+One steppe word carries both senses at once: in Mongolian *mergen* is the wise one — sage,
+adept — and in the Turkic tongues it is the sure hand of the bow, the sharpshooter; in
+mythology Mergen is a deity of wisdom and abundance who draws his arrow on the seventh
+heaven, and the Merkit took their name from it — *the wise ones*.
+
+This stack is that archer. Every message arrives as an arrow let fly; the pure, unit-tested
+routing engine reads the wind — size, type, QoS, backend health — and looses it at the right
+carrier, ZMQ, Cyclone or Fast DDS. No shot misses its mark, no decision is made without
+foresight, and every shot is written to the ledger (JSONL/SIEM) so the aim can be audited.
+The emblem is the bow, the arrow and the node it is aimed at; **Mergen is the brand**, while
+the identifiers (`mo_dds_app`, `mo_*`, `momaldds`) stay as they are.
 
 ## Credits
 
