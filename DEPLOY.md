@@ -4,17 +4,18 @@
 
 ## Build (developer side)
 ```bash
-# Linux — command that works today (the packaging step comes with B-061)
-./scripts/build.sh                          # configure + build
-cmake --install build --prefix deploy/linux-x64   # populates the deploy tree
+# Linux — daily build command (configure + build + install into deploy/linux-x64/)
+./scripts/build.sh                          # preset: linux-x64
 ```
 ```bash
-# Zip packaging: ⏳ B-061 — scripts/package.sh/ps1 not written yet
-# (when this line lands: deploy/<platform> → mo_maldds-<ver>-<platform>.zip)
+# Linux — one-shot deploy package (B-061): build + install + zip
+./scripts/package.sh                        # preset linux-x64 → deploy/mo_maldds-<ver>-linux-x64.zip
+./scripts/package.sh linux-x64-cyclone      # any preset from CMakePresets.json
 ```
 ```powershell
 # Windows (VS2022 x64 native prompt or pwsh)
-.\scripts\build.ps1 -Config Release   # preset: windows-x64 → deploy\windows-x64\
+.\scripts\build.ps1 -Preset windows-x64     # → deploy\windows-x64\
+.\scripts\package.ps1                       # + zip: deploy\mo_maldds-<ver>-windows-x64.zip
 ```
 Prerequisite: **only a compiler + CMake ≥3.17**. No internet access needed (all dependencies live in `third_party/`, [VENDOR.md](VENDOR.md)).
 
@@ -28,6 +29,14 @@ models/             # TestArea.xml etc.
 THIRD_PARTY_NOTICES.md
 README_{WINDOWS,LINUX}.txt
 ```
+Zip (`scripts/package.sh` / `package.ps1`): `deploy/mo_maldds-<ver>-<platform>.zip` —
+the tree above sits at the ZIP ROOT, so `unzip -d <empty-dir>` (Linux) /
+`Expand-Archive -DestinationPath <empty-dir>` (Windows) yields it directly, and
+`find_package(moMalDDS REQUIRED PATHS <dir>/lib/cmake)` works as documented
+below. The version in the zip name is read from the installed
+`moMalDDSConfigVersion.cmake` (source of truth: `project(... VERSION ...)`).
+THIRD_PARTY_NOTICES.md (B-063) and the per-OS READMEs join the package
+automatically when they land — the scripts copy them if present.
 
 ## Consumer integration
 1. **find_package:** `find_package(moMalDDS REQUIRED PATHS <deploy>/<platform>/lib/cmake)` → `target_link_libraries(app PRIVATE moMalDDS::momaldds)`
