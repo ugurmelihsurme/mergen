@@ -69,6 +69,14 @@ if(MO_TRANSPORT_MALTCP AND WIN32)
   set(MO_TRANSPORT_MALTCP OFF)
 endif()
 
+# B-004 (REQ-PORT-01): MSVC ships no <sys/time.h> and no gettimeofday() —
+# the CNES core chain needs both (malutil/src/clog.c). The in-house shim in
+# third_party/compat/ provides them and joins the include path for MSVC
+# builds ONLY; MinGW-w64 and Linux have native headers and never see it.
+if(MSVC)
+  include_directories(${CMAKE_SOURCE_DIR}/third_party/compat)
+endif()
+
 # Library sources
 add_subdirectory(ccsdsmo_malc_plusdds)
 

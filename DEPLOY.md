@@ -50,5 +50,5 @@ join automatically when they land — the scripts copy them if present.
 - [ ] Demo from the zip runs + `/v1/stats` returns JSON (B-052/B-061)
 
 ## Windows notes
-- `maltcp` is off by default; `third_party/compat/` shim for `sys/time.h` etc. (⛔ blocked by B-004: `sudo dnf install mingw64-gcc-c++ mingw64-libstdc++` for the MinGW C++ compiler).
+- `maltcp` is off by default; the in-house `third_party/compat/` shim provides `sys/time.h` + `gettimeofday` for MSVC builds (joins the include path for MSVC only; B-004 ✅ 2026-12-13).
 - MinGW cross-compile smoke: `./scripts/check_cross_mingw.sh` (with the Fedora `mingw64-gcc-c++` package) — catches portability regressions without a Windows machine.

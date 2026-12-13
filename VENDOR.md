@@ -13,7 +13,7 @@
 | spdlog | **1.14.1** | MIT | structured logging adapter (B-070): level/sink/rotation/dispatch | ✅ `third_party/spdlog/` — **header-only**, only `include/` + LICENSE + UPSTREAM.md; `SPDLOG_HEADER_ONLY`, no external fmt, no install step |
 | Catch2 | **2.13.10** | BSL-1.0 | unit test framework (B-070 and later) | ✅ `third_party/catch2/` — **single-header** (`single_include/catch2/catch.hpp`); moving to v3 would require C++14, hence v2 |
 | cJSON | **1.7.18** | MIT | `config/mo_dds_router.json` parsing (B-041) | ✅ `third_party/cjson/` — ANSI C, dependency-free `cJSON.c`+`cJSON.h`; compiled **directly into** `mo_dds` (not patched, does not force its own flags); sha256s in `third_party/cjson/UPSTREAM.md` |
-| `third_party/compat/` | in-house | MIT | MSVC shim: `sys/time.h`, `unistd` distinctions | ⛔ blocked by B-004 — `third_party/compat/` does not exist yet; blocker is the MinGW C++ compiler (`mingw64-gcc-c++`) |
+| `third_party/compat/` | in-house | MIT | MSVC shim: `sys/time.h` + `gettimeofday` (for `malutil/src/clog.c`); joined the include path for MSVC builds only — ✅ B-004 landed 2026-12-13 (notices row + check_notices coverage) |
 
 ## Rules
 1. Every vendored directory gets an `UPSTREAM.md`: origin URL, tag/commit, retrieval date, patches applied (as a patch file next to it).

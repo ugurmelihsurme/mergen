@@ -34,6 +34,7 @@ guard — as a table row AND a `####` heading (a bare mention does not count).
 | nlohmann-json | 3.11.3 | MIT | statically linked (Fast DDS preset) |
 | FileWatch | in-tree (Fast DDS 3.6.3 copy) | MIT | statically linked (Fast DDS preset) |
 | cpp-httplib | 0.70.0 | MIT | statically linked (REST JSON server, B-052) |
+| moMalDDS compat shim (`third_party/compat/`) | in-house | MIT | compile-time headers only — **nothing links** (MSVC builds; B-004) |
 | spdlog | 1.14.1 | MIT | statically linked (`mo_dds` logging adapter) |
 | Catch2 | 2.13.10 | BSL-1.0 | test-only — **not** part of the deploy package |
 | cJSON | 1.7.18 | MIT | statically linked (`mo_dds` config parsing) |
@@ -69,6 +70,11 @@ Copyright (c) 2017 Thomas Monkman
 Copyright (c) 2017 yhirose (`third_party/cpp-httplib/LICENSE`; the header
 comment of `httplib.h` carries the rolling-year line "Copyright (c) 2026
 Yuji Hirose. All rights reserved." + "MIT License")
+
+#### moMalDDS compat shim — in-house
+Copyright (c) 2026 moMalDDS (mo_dds_app) contributors
+(`third_party/compat/sys/time.h` — the MSVC `sys/time.h`/`gettimeofday`
+shim, B-004; covered by the standard MIT text below)
 
 MIT License text (verbatim):Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -1160,9 +1166,10 @@ it freely, subject to the following restrictions:
 
 - **Catch2** is test-only: it is compiled into `mo_unit_tests`, which is not
   part of the deploy package; its notice is included for completeness.
-- **Not yet vendored:** `third_party/compat/` (B-004, blocked on the MinGW
-  toolchain) will join this file — and `scripts/check_notices.sh` — when it
-  lands. (cpp-httplib landed 2026-12-13, download user-approved.)
+- **Landed 2026-12-13:** `third_party/compat/` (B-004) joined this file and
+  `scripts/check_notices.sh` — the in-house MSVC shim (`sys/time.h` +
+  `gettimeofday` for `malutil/src/clog.c`; compile-time only, nothing links).
+  (cpp-httplib landed the same day, download user-approved.)
 - **In the vendor tree but NOT compiled into anything shipped** (audited
   2026-12-13): optionparser, boost, android-ifaddrs, dds-types-test
   (`third_party/fastdds/thirdparty/`). They are listed here so the audit
