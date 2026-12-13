@@ -82,4 +82,7 @@ add_library(momaldds STATIC
 )
 target_include_directories(momaldds PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../include>
+    # B-061: after install the header lives at <prefix>/include/momaldds/
+    # (top-level CMakeLists installs it); consumers resolve via the export.
+    $<INSTALL_INTERFACE:include>
 )

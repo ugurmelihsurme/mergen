@@ -38,6 +38,22 @@ target_include_directories(
 
 
 
+# ---------------------------------------------------------------------------
+# B-061 (REQ-DEPLOY-01 / DEPLOY.md): the deploy package carries OUR surface
+# only — facade header + libmomaldds + moMalDDS config + tools/demos +
+# config/ + models/. The MAL libraries are linked statically into our
+# binaries and are never consumed as an installed package, so their install
+# rules (libs, headers, per-lib configs, exports) are gated behind
+# MO_INSTALL_MAL_LIBS (default OFF, declared in the root CMakeLists); ON
+# restores the upstream CNES behavior. This file is first-party build glue
+# (cmake/, referenced via CMAKE_UTIL_DIR) — the vendor tree's own files stay
+# verbatim (VENDOR.md; same layer as the cmake/ shims listed there).
+# Note: CMAKE_SKIP_INSTALL_RULES is NOT usable for this — a per-subtree skip
+# leaves the parent's include list pointing at unregenerated scripts (measured
+# 2026-12-13: mixed scope breaks `cmake --install`, uniform scope kills our
+# own rules).
+if(MO_INSTALL_MAL_LIBS)
+
 # Targets:
 #   - <prefix>/lib/libfoo.a
 #   - header location after install: <prefix>/foo/foo.h
@@ -85,3 +101,5 @@ install(
   DESTINATION "${CONFIG_INSTALL_DIR}"
   NAMESPACE   "${PROJECT_NAME}::"
 )
+
+endif() # MO_INSTALL_MAL_LIBS

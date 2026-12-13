@@ -1,0 +1,12 @@
+# moMalDDSConfig.cmake.in — find_package(moMalDDS) entry point (B-061).
+# Configured by the top-level CMakeLists (configure_package_config_file);
+# the generated copy installs to lib/cmake/moMalDDS/ inside the deploy tree.
+#
+# Consumer contract (DEPLOY.md): find_package(moMalDDS REQUIRED) then
+# target_link_libraries(app PRIVATE moMalDDS::momaldds).
+
+@PACKAGE_INIT@
+
+include("${CMAKE_CURRENT_LIST_DIR}/moMalDDSTargets.cmake")
+
+check_required_components(moMalDDS)

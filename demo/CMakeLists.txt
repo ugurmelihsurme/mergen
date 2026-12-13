@@ -53,6 +53,9 @@ if(MO_TRANSPORT_ZMQ OR MO_TRANSPORT_DDS_CYCLONE OR MO_TRANSPORT_DDS_FASTDDS)
     target_include_directories(${demo} PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/include
     )
+    # B-061 packaging (REQ-DEPLOY-01): the demos are the runnable proof in
+    # the deploy tree's bin/ (DEPLOY.md: "bin/ demo exes").
+    install(TARGETS ${demo} RUNTIME DESTINATION bin)
     # B-042: absolute default router-config path so the demos find the policy
     # file from any working directory (MO_ROUTER_CONFIG env still overrides).
     target_compile_definitions(${demo} PRIVATE

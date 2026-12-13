@@ -30,7 +30,14 @@ set(CMAKE_CXX_STANDARD ${MO_CXX_STANDARD})
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_MESSAGE_LOG_LEVEL DEBUG)
 # Set project name and version
-project(ccsdsmo_malc_plusdds)
+project(ccsdsmo_malc_plusdds VERSION 0.1.0)
+
+# Locked install layout (B-005 pinned lib/ in the presets; DEPLOY.md documents
+# lib/). FORCE, not "if not defined": trees configured before the convention
+# landed carry a stale lib64 cache entry (GNUInstallDirs via the vendor's
+# SetEnv.cmake), and a stale value would split the package across lib/ and
+# lib64/ silently.
+set(CMAKE_INSTALL_LIBDIR "lib" CACHE STRING "Library install dir (locked: lib)" FORCE)
 
 enable_testing()
 
@@ -51,6 +58,11 @@ option(MO_TRANSPORT_ZMQ    "Build ZMQ transport (vendor libzmq)"       OFF)
 option(MO_TRANSPORT_MALTCP "Build TCP transport (needs pthread)"       OFF)
 option(MO_TRANSPORT_DDS_CYCLONE "Cyclone DDS backend (Phase 2a)"       OFF)
 option(MO_TRANSPORT_DDS_FASTDDS "Fast DDS backend (Phase 2b)"          OFF)
+# B-061 packaging (DEPLOY.md): the deploy tree carries OUR surface only; the
+# CNES MAL libraries are linked statically and never consumed as an installed
+# package, so their install rules (cmake/LibraryConfig.cmake) are OFF by
+# default. ON restores the upstream CNES install behavior.
+option(MO_INSTALL_MAL_LIBS "Install the CNES MAL libraries (headers/configs/exports)" OFF)
 
 if(MO_TRANSPORT_MALTCP AND WIN32)
   message(WARNING "MO_TRANSPORT_MALTCP is not supported on Windows (pthread); disabling.")
@@ -129,8 +141,24 @@ if(MO_TRANSPORT_DDS_CYCLONE)
   # Packaging is ours (B-061): keep Cyclone's install() rules out of the tree.
   # Otherwise `cmake --install` would scatter dds headers/configs into the
   # deploy prefix without anyone deciding to ship them.
+  #
+  # Mechanism (both failure modes measured 2026-12-13 with a minimal repro):
+  #  - CMAKE_SKIP_INSTALL_RULES ON suppresses the generation of the subtree's
+  #    cmake_install.cmake — but the PARENT's install script includes every
+  #    child's script unconditionally, so an ON that is unset before the top
+  #    level is generated leaves a dangling include ("cmake --install" dies
+  #    with "include could not find requested file").
+  #  - An ON that leaks to the end of processing suppresses the TOP-LEVEL
+  #    script too, killing our own packaging rules with it.
+  # So: keep the skip scoped to the subtree AND write a no-op stub at the
+  # exact path the parent's include expects. file(WRITE) runs at configure
+  # time; generation never rewrites a skipped directory's script, so the stub
+  # survives every reconfigure.
   set(CMAKE_SKIP_INSTALL_RULES ON)
   add_subdirectory(third_party/cyclonedds)
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/third_party/cyclonedds/cmake_install.cmake"
+    "# B-061 no-op stub: Cyclone install rules suppressed; keeps the top-level\n# install script's include() resolvable (see the cyclone block above).\n")
+  unset(CMAKE_SKIP_INSTALL_RULES)
 endif()
 
 # ---------------------------------------------------------------------------
@@ -177,12 +205,19 @@ if(MO_TRANSPORT_DDS_FASTDDS)
   set(BUILD_TESTING        OFF)   # vendor tests must not join our ctest set
   set(FOONATHAN_MEMORY_BUILD_TOOLS OFF) # the memory library only, not its tools
   # Packaging is ours (B-061): keep both vendors' install()/export rules out.
+  # Same scoped-skip + no-op-stub mechanism as the cyclone block (read the
+  # measurement notes there); two skipped subtrees here, two stubs.
   set(CMAKE_SKIP_INSTALL_RULES ON)
   add_subdirectory(third_party/foonathan_memory)
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/third_party/foonathan_memory/cmake_install.cmake"
+    "# B-061 no-op stub: foonathan_memory install rules suppressed (see the\n# cyclone block's mechanism notes).\n")
   # Point the vendor's bare find_package(foonathan_memory REQUIRED) at the
   # first-party shim (config mode) instead of any installed system package.
   set(foonathan_memory_DIR "${CMAKE_SOURCE_DIR}/cmake/shim/foonathan_memory")
   add_subdirectory(third_party/fastdds)
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/third_party/fastdds/cmake_install.cmake"
+    "# B-061 no-op stub: Fast DDS install rules suppressed (see the cyclone\n# block's mechanism notes).\n")
+  unset(CMAKE_SKIP_INSTALL_RULES)
 endif()
 
 # Generated CCSDS test types used by the demo (B-013). Transport-agnostic —
@@ -208,4 +243,70 @@ endif()
 
 # Library examples
 add_subdirectory(testapp)
+
+# ---------------------------------------------------------------------------
+# Packaging (B-061, REQ-DEPLOY-01): the deploy tree is OURS — the vendor DDS
+# trees ran with a scoped CMAKE_SKIP_INSTALL_RULES and the MAL tree's install
+# rules are gated by MO_INSTALL_MAL_LIBS (default OFF), so this block plus
+# the per-target rules in tools/ and demo/ are the COMPLETE install surface:
+#
+#   include/momaldds/mo_maldds.h   the ONE public header (B-051 facade)
+#   lib/libmomaldds.{a,so}         exported as moMalDDS::momaldds
+#   lib/cmake/moMalDDS/            moMalDDSConfig.cmake + version + targets
+#   bin/                           operator tools (always) + demos (transport)
+#   config/                        mo_dds_router.json
+#   models/                        TestArea.xml
+#
+# The consumer gate is ctest `consumer_install` (tests/run_install_consumer_
+# test.sh): install -> find_package(moMalDDS) -> link -> build -> RUN.
+# ---------------------------------------------------------------------------
+include(CMakePackageConfigHelpers)
+
+install(FILES ${CMAKE_SOURCE_DIR}/include/momaldds/mo_maldds.h
+        DESTINATION include/momaldds)
+
+install(TARGETS momaldds EXPORT moMalDDSTargets
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        RUNTIME DESTINATION bin)
+
+install(EXPORT moMalDDSTargets
+        NAMESPACE moMalDDS::
+        FILE moMalDDSTargets.cmake
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/moMalDDS)
+
+configure_package_config_file(
+  ${CMAKE_UTIL_DIR}/moMalDDSConfig.cmake.in
+  ${CMAKE_CURRENT_BINARY_DIR}/moMalDDSConfig.cmake
+  INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/moMalDDS)
+
+write_basic_package_version_file(
+  ${CMAKE_CURRENT_BINARY_DIR}/moMalDDSConfigVersion.cmake
+  VERSION ${PROJECT_VERSION}
+  COMPATIBILITY SameMajorVersion)
+
+install(FILES
+  ${CMAKE_CURRENT_BINARY_DIR}/moMalDDSConfig.cmake
+  ${CMAKE_CURRENT_BINARY_DIR}/moMalDDSConfigVersion.cmake
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/moMalDDS)
+
+install(FILES ${CMAKE_SOURCE_DIR}/config/mo_dds_router.json
+        DESTINATION config)
+
+install(FILES ${CMAKE_SOURCE_DIR}/ccsdsmo_malc_plusdds/xml/TestArea.xml
+        DESTINATION models)
+
+# Static is the locked default (AGENTS.md): bin/ executables are then fully
+# self-contained. The shared preset needs its runtime libraries beside them;
+# the vendor MAL libs follow BUILD_SHARED_LIBS (cmake/LibraryConfig.cmake
+# uses bare add_library), so they are installed here rather than by editing
+# the vendor tree (VENDOR.md: no patches).
+if(BUILD_SHARED_LIBS)
+  set(_mo_shared_runtime mal malbinary malsplitbinary mo_dds)
+  if(MO_TRANSPORT_ZMQ OR MO_TRANSPORT_DDS_CYCLONE OR MO_TRANSPORT_DDS_FASTDDS)
+    list(APPEND _mo_shared_runtime testarea)
+  endif()
+  install(TARGETS ${_mo_shared_runtime}
+          LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
+endif()
 

@@ -11,3 +11,7 @@ target_link_libraries(mo_router_probe PRIVATE mo_dds)
 # cyclone/fastdds; see the tool header for why ZMQ is absent).
 add_executable(mo_bench mo_bench.c)
 target_link_libraries(mo_bench PRIVATE mo_dds)
+
+# B-061 packaging (REQ-DEPLOY-01): operator tools ship in the deploy tree's
+# bin/ — they are how a closed-network deployment is checked before traffic.
+install(TARGETS mo_router_probe mo_bench RUNTIME DESTINATION bin)

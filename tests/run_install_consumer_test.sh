@@ -50,8 +50,12 @@ step "configure consumer (find_package)" "$WORK/configure.log" \
 step "build consumer" "$WORK/build.log" \
     cmake --build "$WORK/consumer-build" || exit 1
 
+# Shared-mode packages ship the runtime .so in lib/ (DEPLOY.md: "DLL/so files
+# in shared mode"); the dynamic loader does not know that prefix, so the run
+# proof puts it on the search path. Harmless in static mode — libmomaldds.a
+# has no shared dependencies at all (frozen facade: libc only).
 step "run consumer (installed facade)" "$WORK/run.log" \
-    "$WORK/consumer-build/consumer" || exit 1
+    env "LD_LIBRARY_PATH=$PREFIX/lib" "$WORK/consumer-build/consumer" || exit 1
 
 echo "consumer_install: OK (installed facade links and runs)"
 exit 0
