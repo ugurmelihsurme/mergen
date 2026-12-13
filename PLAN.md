@@ -27,7 +27,7 @@
 
 Extra: [Observability](BACKLOG.md#b-070) (B-070 logging, test infrastructure inside B-015) ✅ completed.
 
-**Next task: B-052** (REST JSON server + NiFi demo flow; REQ-API-02) — depends B-051 ✅; cpp-httplib download user-approved 2026-12-13 (was ⏸ parked) → vendoring + REST endpoints `/v1/messages`, `/v1/streams/{topic}/poll`, `/v1/stats`, `/v1/policy` + NiFi-compatible demo. B-062's Linux leg carries partial evidence (`ec7c6c3`: fresh clone + `unshare -rn`, 4/4 configs); its Windows leg stays ⛔ on B-004 (user-side mingw install in progress). Rationale and first step in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
+**Next task: B-006** (REST JSON server + NiFi demo flow; REQ-API-02) — depends B-051 ✅; cpp-httplib download user-approved 2026-12-13 (was ⏸ parked) → vendoring + REST endpoints `/v1/messages`, `/v1/streams/{topic}/poll`, `/v1/stats`, `/v1/policy` + NiFi-compatible demo. B-062's Linux leg carries partial evidence (`ec7c6c3`: fresh clone + `unshare -rn`, 4/4 configs); its Windows leg stays ⛔ on B-004 (user-side mingw install in progress). Rationale and first step in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
 
 ## Blockers and replanning
 > When the one-hour rule fires (`scripts/stall_check.sh` rc=2), **one line** is written here:

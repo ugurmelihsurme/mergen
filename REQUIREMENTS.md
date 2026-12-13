@@ -26,7 +26,7 @@ Status codes: ⏳ TODO · 🔨 IN_PROGRESS · ✅ DONE (with evidence)
 | REQ-REP-01 | Reporting: JSONL decision records + backend health/stats JSON window | 2c | [B-042](BACKLOG.md#b-042) | ✅ |
 | REQ-FUNC-06 | Threshold calibration: small/large message benchmark | 2c | [B-043](BACKLOG.md#b-043) | ✅ |
 | REQ-API-01 | Facade C API (`moMalDDS`): init/publish/subscribe/invoke/register — no DDS/MAL type leaks | 3 | [B-051](BACKLOG.md#b-051) | ✅ |
-| REQ-API-02 | REST JSON server: `/v1/messages`, `/v1/streams/.../poll`, `/v1/stats`, `/v1/policy` — NiFi InvokeHTTP/GetHTTP compatible | 3 | [B-052](BACKLOG.md#b-052) | ⏳ |
+| REQ-API-02 | REST JSON server: `/v1/messages`, `/v1/streams/.../poll`, `/v1/stats`, `/v1/policy` — NiFi InvokeHTTP/GetHTTP compatible | 3 | [B-052](BACKLOG.md#b-052) | ✅ |
 | REQ-DEPLOY-01 | `deploy/<platform>/` self-contained package (include/lib/bin/config, `find_package(moMalDDS)`); zip generation | 3 | [B-061](BACKLOG.md#b-061) | ✅ |
 | REQ-DEPLOY-02 | Build verified in a closed network with only a compiler (MinGW smoke on Windows, Linux native) | 3 | [B-062](BACKLOG.md#b-062) | ⏳ |
 | REQ-LIC-01 | THIRD_PARTY_NOTICES.md ships in the deploy package | 3 | [B-063](BACKLOG.md#b-063) | ✅ |

@@ -1,5 +1,26 @@
 # CHANGELOG
 
+## 2026-12-13 — B-052 ✅: REST JSON server + NiFi-compatible wire contract (REQ-API-02)
+- **Vendoring (TDD):** cpp-httplib v0.70.0 (single header, MIT) — notices-guard row first (red
+  `e9ab60f`), then verbatim drop + UPSTREAM.md + VENDOR.md/notices rows (`36d4565`); download
+  user-approved 2026-12-13. Plain HTTP (OpenSSL/zlib OFF) — the server is loopback-first by design.
+- **Logic core (`rest/mo_rest_core.{h,cpp}`):** the deep-module seam — channel queues, long-poll
+  drain (condvar, injectable clock), windowed tx/rx/errors + per-channel pairs, lazy per-channel
+  subscribe. Pure facade + policy config: no httplib, no config files. 7 contract tests
+  (`tests/test_rest_core.cpp`, red `213d909` → green `ff7ae0d`, 47 assertions) incl. the
+  synchronous-callback no-lock invariant and a concurrent-wakeup joiner.
+- **HTTP layer (`rest/mo_rest_server.{h,cpp}` + `rest/mo_rest_main.cpp`):** httplib adapter — the
+  four routes map 1:1 onto the core; cJSON bodies; facade status → HTTP (200/400/503/500) with
+  stable `mo_maldds_status_name()` strings in error bodies. Policy resolved by the SAME loader as
+  the demos (`mo_router_load_config`): missing file keeps defaults, malformed is a hard error
+  (an operator-facing service must not serve a policy it could not parse). `d17f53e`.
+- **Live evidence:** `scripts/check_rest.sh` — 24 wire assertions (publish order, long-poll really
+  waits, EXACT windowed counters, policy serialization, 404, SIGINT graceful stop) + the NiFi
+  relay simulation (InvokeHTTP-style post → GetHTTP-style poll → egress). Wired into `verify.sh`
+  as the "live REST" step — **VERIFY: GREEN** with it included.
+- **Docs:** `docs/MO_REST.md` (wire contract + NiFi InvokeHTTP/GetHTTP property tables + flow);
+  DEPLOY.md bin/ line now mentions mo_rest_server (it installs into bin/ like the demos).
+
 ## 2026-12-13 — B-063 ✅: THIRD_PARTY_NOTICES.md ships in the deploy package (REQ-LIC-01)
 - **Notices file** (1166 lines, repo root, copied into every zip by package.sh/ps1): 15-component
   summary table + verbatim license texts grouped by license — MIT family (CNES MAL stack,
