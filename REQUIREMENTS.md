@@ -24,7 +24,7 @@ Status codes: ⏳ TODO · 🔨 IN_PROGRESS · ✅ DONE (with evidence)
 | REQ-FUNC-04 | Fast DDS backend (C wrapper): pubsub+invoke | 2b | [B-031](BACKLOG.md#b-031) | ✅ |
 | REQ-FUNC-05 | Policy engine: size threshold + type rules + override + fallback (`config/mo_dds_router.json`) | 2c | [B-041](BACKLOG.md#b-041) | ✅ |
 | REQ-REP-01 | Reporting: JSONL decision records + backend health/stats JSON window | 2c | [B-042](BACKLOG.md#b-042) | ✅ |
-| REQ-FUNC-06 | Threshold calibration: small/large message benchmark | 2c | [B-043](BACKLOG.md#b-043) | ⏳ |
+| REQ-FUNC-06 | Threshold calibration: small/large message benchmark | 2c | [B-043](BACKLOG.md#b-043) | ✅ |
 | REQ-API-01 | Facade C API (`moMalDDS`): init/publish/subscribe/invoke/register — no DDS/MAL type leaks | 3 | [B-051](BACKLOG.md#b-051) | ✅ |
 | REQ-API-02 | REST JSON server: `/v1/messages`, `/v1/streams/.../poll`, `/v1/stats`, `/v1/policy` — NiFi InvokeHTTP/GetHTTP compatible | 3 | [B-052](BACKLOG.md#b-052) | ⏳ |
 | REQ-DEPLOY-01 | `deploy/<platform>/` self-contained package (include/lib/bin/config, `find_package(moMalDDS)`); zip generation | 3 | [B-061](BACKLOG.md#b-061) | ⏳ |

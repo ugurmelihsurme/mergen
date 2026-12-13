@@ -1,5 +1,32 @@
 # CHANGELOG
 
+## 2026-12-13 — B-043 ✅: threshold calibration measured — 8192 B is NOT calibrated (REQ-FUNC-06)
+- **Tool:** `tools/mo_bench` — size-sweep latency bench over the cyclone↔fastdds pair (exactly
+  the pair `mo_policy_decide`'s size threshold chooses between; ZMQ excluded: its vtable has
+  no send/recv ops and the item rule forbids ZMQ↔DDS tuning). In-process round-trip (the
+  B-021/B-031 pattern), one outstanding message at a time, `CLOCK_MONOTONIC` µs around the
+  real send/recv (B-042 basis), payload verified bit-identical, 16 warmup round-trips
+  discarded, geometric ×2 sweep 64 B..256 KB × 200 samples. CSV out, crossover verdict on
+  stderr, script-friendly exit codes. Built in every configuration (transport-independent
+  discipline; skips whatever backend is not compiled in).
+- **Pure maths:** `mo_bench_stats` (TDD red→green, 3 cases / 160 assertions) — overflow-safe
+  sweep geometry, percentile with the `mo_router_percentiles` index convention (copy-sorted),
+  crossing size. Lives in `mo_dds` + the unit-test target like `mo_policy.c`.
+- **Result (two agreeing runs, build-bench tree: Release, cyclone+fastdds ON,
+  `-DSANITIZER=OFF` — cyclonedds and fastdds both declare a SANITIZER cache entry, only one
+  can own it; the command line settles it):** cyclone p50 wins every size ≤ 131072 B (gap
+  grows 1→23 µs); fastdds wins only at 262144 B — the sweep ceiling (136/133 µs vs 338/331 µs)
+  — and there its p99 tail is ~9× worse (3289/5258 vs 375/396 µs). **Verdict: the 8192 B
+  default is NOT calibrated**; the true crossover is ≥ 262144 B and unknown above it.
+- **Disposition:** report in docs/BENCH.md (method, data, limitations, recommendation). The
+  threshold is an operator knob (`size_threshold_bytes` in config/mo_dds_router.json); moving
+  the compiled-in default or revisiting locked decision #1 (fastdds = large messages) is a
+  user decision with the data in hand. Follow-up candidate (separate item): fastdds p99 tail
+  at 256 KB. docs/MO_ROUTER.md §limits anchor resolved; README docs map + tree updated.
+- **Evidence:** `scripts/verify.sh` full matrix **GREEN**; build-bench ctest 5/5 (71 cases /
+  1054 assertions incl. both backends' smokes); smoke verdicts reproducible. Pointer → B-052
+  (⚠️ first step needs network-download approval — asked).
+
 ## 2026-12-13 — B-031 ✅: FastDDS backend over the C++ API — pubsub/invoke pass verbatim (REQ-FUNC-04)
 - **Scope:** `maldds/backend_fastdds.cpp` implements the `mo_backend_ops` vtable over the
   vendored Fast DDS 3.6.3 C++ API (C++17 — the item text said `.c`; the FastDDS API is C++,

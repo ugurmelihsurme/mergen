@@ -22,12 +22,12 @@
 | 1 | libzmq vendor, malzmq, `backend_ops.h` vtable, pubsub+invoke demos, unit test infra, continue-without-asking + stall check | two-process live demo | ✅ 7/7 | [B-010..016](BACKLOG.md#b-010) |
 | 2a | cyclonedds vendor, Cyclone backend smoke, maldds_core mapping, demos on Cyclone | smoke ctest + same demo over DDS | ✅ 4/4 (B-020/B-021/B-022/B-023) | [B-020..023](BACKLOG.md#b-020) |
 | 2b | fastdds vendor + C wrapper backend | same demo over FastDDS | ✅ 2/2 (B-030, B-031) | [B-030..031](BACKLOG.md#b-030) |
-| 2c | Policy engine + fallback + JSONL/JSON reporting + benchmark | large/small messages route automatically, JSONL evidence | 🔨 2/3 (B-041/B-042 ✅, B-043 open) | [B-041..043](BACKLOG.md#b-041) |
+| 2c | Policy engine + fallback + JSONL/JSON reporting + benchmark | large/small messages route automatically, JSONL evidence | ✅ 3/3 (B-041/B-042/B-043) | [B-041..043](BACKLOG.md#b-041) |
 | 3 | Facade C API, REST JSON (NiFi compatible), deploy packages | clean-checkout offline build + package demo | 🔨 1/5 (B-051 ✅, B-052/B-061/B-062/B-063 open) | [B-051..063](BACKLOG.md#b-051) |
 
 Extra: [Observability](BACKLOG.md#b-070) (B-070 logging, test infrastructure inside B-015) ✅ completed.
 
-**Next task: B-043** (Size-based benchmark; threshold calibration report; REQ-FUNC-06) — depends B-020 ✅ + B-030 ✅ + B-031 ✅ (working FastDDS path landed 2026-12-13). Phase 2b complete (2/2): all three transports carry the same demo verbatim, so the 8192 B threshold calibration is now measurable. Rationale and first step in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
+**Next task: B-052** (REST JSON server + NiFi demo flow; REQ-API-02) — depends B-051 ✅. Phase 2 complete (2a/2b/2c all ✅): B-043's calibration report (docs/BENCH.md) answers the threshold question with data — 8192 B is NOT calibrated (crossover at the 256 KB sweep ceiling); moving the default is a user decision, the knob is `size_threshold_bytes`. ⚠️ B-052's first step (cpp-httplib vendoring) is a new 3rd-party download → needs one user approval before work starts (AGENTS.md boundary; precedent: B-030). Rationale and first step in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
 
 ## Blockers and replanning
 > When the one-hour rule fires (`scripts/stall_check.sh` rc=2), **one line** is written here:
