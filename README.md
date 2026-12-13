@@ -190,17 +190,18 @@ English. The full guard table and the workflow live in the
 
 ## Why "Mergen"?
 
-One steppe word carries both senses at once: in Mongolian *mergen* is the wise one — sage,
-adept — and in the Turkic tongues it is the sure hand of the bow, the sharpshooter; in
-mythology Mergen is a deity of wisdom and abundance who draws his arrow on the seventh
-heaven, and the Merkit took their name from it — *the wise ones*.
+*Mergen* is one of those rare words that refuses to separate knowing from doing: in Mongolian
+it means *wise* and *sharpshooter* in the same breath, and still titles both the champion
+archers and the scholar-lamas of the steppe. In Buryat tradition, Khukhudey Mergen — an
+earthly hunter taken alive into heaven *because he never missed* — became a god of the
+thunder; the Merkit took their name from the word, *the wise ones*.
 
-This stack is that archer. Every message arrives as an arrow let fly; the pure, unit-tested
-routing engine reads the wind — size, type, QoS, backend health — and looses it at the right
-carrier, ZMQ, Cyclone or Fast DDS. No shot misses its mark, no decision is made without
-foresight, and every shot is written to the ledger (JSONL/SIEM) so the aim can be audited.
-The emblem is the bow, the arrow and the node it is aimed at; **Mergen is the brand**, while
-the identifiers (`mo_dds_app`, `mo_*`, `momaldds`) stay as they are.
+This stack is that archer. Every message arrives as an arrow let fly; the pure routing engine
+reads the wind — size, type, QoS, backend health — and looses it at the right carrier, ZMQ,
+Cyclone or Fast DDS. No shot misses its mark, and every shot is written to the JSONL/SIEM
+ledger so the aim can be audited. The emblem is the bow, the arrow and the node it is aimed
+at; **Mergen is the brand**, while the identifiers (`mo_dds_app`, `mo_*`, `momaldds`) stay as
+they are.
 
 ## Credits
 
