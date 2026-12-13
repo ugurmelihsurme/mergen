@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## 2026-12-13 — B-004 ✅: MinGW cross smoke + in-house MSVC compat shim (REQ-PORT-01)
+- **User side:** `mingw64-gcc-c++` 16.2.1 installed → `./scripts/check_cross_mingw.sh` → **"MINGW CROSS
+  BUILD: PASS"** rc=0 — full core chain (malutil→malattributes→mal→malbinary→malsplitbinary) +
+  momaldds + mo_dds cross-built for Windows x86_64.
+- **Two vendor portability bugs** surfaced by the smoke, fixed minimally with justification (Decision 5,
+  `44d61b4`): `malutil/src/clog.c` passed `&tv_sec` (`long`) where `time_t *` (`long long` on MinGW-w64)
+  is expected — now copied by value into a genuine `time_t`; `malbinary/src/malbinary_decoder.c` used
+  BSD-only `bcopy()` — replaced with `memcpy()` (+`<string.h>`). The same `bcopy` pattern in maltcp/malzmq
+  left untouched: both OFF in the smoke configuration and outside the core chain.
+- **In-house shim `third_party/compat/sys/time.h`** (`05a6efe`): MSVC ships neither `<sys/time.h>` nor
+  `gettimeofday()` (needed by clog.c) — `struct timeval` + `gettimeofday` over `GetSystemTimeAsFileTime`
+  (100 ns ticks since 1601 → UNIX epoch; constant calendar-verified). Joins the include path for MSVC
+  builds ONLY; MinGW/Linux keep native headers and the shim `#error`s on non-Windows. Proven without an
+  MSVC host: the shim TU cross-compiles + links under MinGW with the compat dir first on the include
+  path. Records: notices row + MIT entry (red `4152a5a` → green), VENDOR.md → landed, DEPLOY.md note.
+- **State after:** 29/30 (97%); Phase 0 complete. Remaining: B-062 Windows leg (now unblocked).
+
 ## 2026-12-13 — B-006 ✅: file_encoding.c declared out of scope (REQ-BUILD-02 extension)
 - **Decision** (PLAN §"Decisions (locked)" #7): the item's carry branch failed four gates — the file is
   POSIX-only I/O (`fcntl.h`/`unistd.h`/`lseek`; would not compile under MinGW, breaking the B-004 smoke
