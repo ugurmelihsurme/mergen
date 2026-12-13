@@ -8,6 +8,7 @@ third-party sources live under `third_party/` (see [VENDOR.md](VENDOR.md)).
 > **Docs map:** [PLAN.md](PLAN.md) (phases, decisions) · [BACKLOG.md](BACKLOG.md) (single source of truth for "next task") ·
 > [REQUIREMENTS.md](REQUIREMENTS.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [DEPLOY.md](DEPLOY.md) ·
 > [docs/MO_ROUTER.md](docs/MO_ROUTER.md) (routing policy) · [docs/MO_LOG.md](docs/MO_LOG.md) (log/SIEM catalog) ·
+> [docs/BENCH.md](docs/BENCH.md) (threshold calibration) ·
 > [CHANGELOG.md](CHANGELOG.md) · [AGENTS.md](AGENTS.md) (work protocol)
 
 ## Quick start
@@ -48,7 +49,7 @@ tests/           Catch2 unit guards (encoding, policy, router, logging, tracking
 config/          mo_dds_router.json (routing policy)
 scripts/         build + guard scripts (see below)
 third_party/     vendored sources, verbatim + UPSTREAM.md (libzmq, czmq, cyclonedds, spdlog, cJSON, ...)
-docs/            MO_ROUTER.md, MO_LOG.md
+docs/            MO_ROUTER.md, MO_LOG.md, BENCH.md
 deploy/<platform>/  self-contained package tree (include/ lib/ bin/ config/ models/)
 ```
 

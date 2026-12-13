@@ -179,4 +179,7 @@ from the provider; `decide=3, win_tx=3, win_rx=3`).
   divergence is normal (§5's sample record shows this).
 - **Discovery planes are separate:** the policy is in-application routing; the other ends must
   listen on both carriers or a bridge node must be set up (ARCHITECTURE "Policy Engine").
-- The threshold (8192 B) is **not calibrated** — the B-043 benchmark will change this number with measurements.
+- The threshold (8192 B) was measured by the B-043 benchmark: the p50 crossover where fastdds
+  beats cyclone sits at the 256 KB sweep ceiling, so the default is **not calibrated** — see
+  [BENCH.md](BENCH.md) for the data and the recommendation (the number is an operator knob via
+  `size_threshold_bytes` in the router config).
