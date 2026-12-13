@@ -1,5 +1,39 @@
 # CHANGELOG
 
+## 2026-12-13 — B-031 ✅: FastDDS backend over the C++ API — pubsub/invoke pass verbatim (REQ-FUNC-04)
+- **Scope:** `maldds/backend_fastdds.cpp` implements the `mo_backend_ops` vtable over the
+  vendored Fast DDS 3.6.3 C++ API (C++17 — the item text said `.c`; the FastDDS API is C++,
+  the wrapper is the C-callable vtable impl, same contract as `backend_cyclone.c`):
+  participant + type registration, shared topic registry (FastDDS `create_topic` fails on
+  duplicate names, unlike Cyclone's lookup-on-name), lazy writers, WaitSet + per-reader
+  StatusCondition poller, take + `return_loan` recv, strict teardown order (writers →
+  readers → publisher/subscriber → topics → participant — `delete_participant` refuses with
+  active entities). QoS RELIABLE + TRANSIENT_LOCAL + KEEP_ALL (B-023 rationale), domain from
+  `MO_DDS_DOMAIN` else the port arg, MODS/MODC payload via `mo_dds_payload_encode/decode`
+  (codec transparent). Hand-written `TopicDataType` for the opaque envelope (no idlc/Java
+  codegen — locked constraint), XCDRv1/PLAIN_CDR, `sequence<octet>` wire layout mirrors the
+  vendored fastddsgen reference. Registered in `backend_registry.c` Phase 2; demo + testarea
+  gates accept `MO_TRANSPORT_DDS_FASTDDS`; `fastdds` appended to the default backend chains
+  + usage in both demo mains.
+- **Root cause (found via the live demo; the unit smoke passed by accident):** Fast DDS
+  3.6.3's writer payload pool requires `payload_initial_size > 0` (= `max_serialized_type_size`);
+  `TopicPayloadPool::get()` returns nullptr at 0 → the registry proxy dereferences a null
+  inner pool in `reserve_history()` → SIGSEGV on the first write. The smoke never hit it
+  because writer and reader shared one topic name (the writer reused the reader's proxy; the
+  reader side adds +3, never zero). Fix: `max_serialized_type_size = MO_DDS_CHUNK_THRESHOLD`
+  (every MODS envelope is ≤ that by construction; MODC samples grow via
+  PREALLOCATED_WITH_REALLOC), `is_bounded()` stays false. Regression test added: writer to a
+  topic with no local reader + TRANSIENT_LOCAL late-reader delivery (red: SIGSEGV → green).
+- **Evidence:** TDD red `a8c2e6e` (`mo_backend_available("fastdds")` → 0, rc=2) → green;
+  `[fastdds]` **3 cases / 77 assertions** · fastdds tree **65 cases / 840 assertions** ·
+  ctest 5/5 · live pubsub (3 processes, domain 45) + invoke (domain 46) over
+  `--backend fastdds` reproduce the B-013/B-014 outputs verbatim, all exit 0 · cyclone tree
+  rebuild + ctest 5/5 unaffected · `scripts/verify.sh` full matrix **GREEN** ·
+  `check_tracking.sh` OK.
+- **Pointer:** moved B-031 → **B-043** (size-based benchmark / threshold calibration; Phase
+  2b complete 2/2 — the 8192 B threshold is now measurable with a working FastDDS path).
+  Also fixed a stale PLAN.md phase-table row (Phase 3 said 0/5 after B-051 ✅ — record rot).
+
 ## 2026-12-12 — B-030 ✅: Fast DDS 3.6.3 vendored + offline static build (REQ-VEND-01)
 - **Scope:** `third_party/fastdds/` = v3.6.3 tag archive (sha256 `5e1b8b97…82650f`,
   ~103 MB / 5620 files tracked) with the submodule pins expanded as commit archives

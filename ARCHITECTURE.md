@@ -34,6 +34,21 @@ a NULL-buffer `dds_take` sample is a reader-loan — return it with `dds_return_
 never `dds_sample_free` (double-free; evidence: CHANGELOG 2026-12-05). Detail:
 [third_party/cyclonedds/UPSTREAM.md](third_party/cyclonedds/UPSTREAM.md).
 
+**Phase 2b status (2026-12-13): DONE ✅** — the FastDDS backend carries data (B-031 ✅ —
+REQ-FUNC-04): `maldds/backend_fastdds.cpp` implements the same vtable over the vendored
+Fast DDS 3.6.3 C++ API (`MO_TRANSPORT_DDS_FASTDDS=ON` → `libfastdds.a`), registered in
+`backend_registry.c`. Same opaque `octet sequence` Topic + MODS/MODC mapping (no second
+serialization layer), same QoS as Cyclone (RELIABLE + TRANSIENT_LOCAL + KEEP_ALL), and the
+pubsub+invoke demos run the same scenario over `--backend fastdds` with the B-013/B-014
+outputs reproduced verbatim. **Fast DDS 3.6.3 rule (found via a demo segfault):** a
+hand-written `TopicDataType` must set a NON-ZERO `max_serialized_type_size` — the writer
+payload pool keys off it (`payload_initial_size`) and `TopicPayloadPool::get()` returns
+nullptr at 0 → null-deref in `reserve_history()`; the header doc's "0 for unbounded fields"
+does not hold on the writer side. We use `MO_DDS_CHUNK_THRESHOLD` as the floor and keep
+`is_bounded()` false (oversized samples grow via PREALLOCATED_WITH_REALLOC). Teardown is
+strict: writers → readers → publisher/subscriber → topics → participant. Detail:
+[third_party/fastdds/UPSTREAM.md](third_party/fastdds/UPSTREAM.md).
+
 ## Backend vtable (B-012 — `include/momaldds/backend_ops.h`, implemented)
 ```c
 typedef struct mo_backend_ops {
@@ -55,7 +70,7 @@ typedef struct mo_backend_ops {
   `malzmq_mapping_uri_t` bridge; the process bind port is `MO_ZMQ_BIND_PORT`. In Phase 2c
   `mo_dds_router.json` will replace this option.
 
-## Demo (B-013 — `demo/mo_pubsub_demo`; B-023 — Cyclone variant)
+## Demo (B-013 — `demo/mo_pubsub_demo`; B-023/B-031 — Cyclone/FastDDS variants)
 Three separate processes (broker 6700 / subscriber 6702 / publisher 6704, canonical URI base 6666):
 ```sh
 U=malzmtp://localhost:6666/pubsub_app; M="--map=$U/broker=6700 --map=$U/myconsumer=6702 --map=$U/myprovider=6704"
@@ -73,6 +88,10 @@ MO_DDS_DOMAIN=$D mo_pubsub_demo --role subscriber --backend cyclone
 MO_DDS_DOMAIN=$D mo_pubsub_demo --role publisher  --backend cyclone
 # invoke: MO_DDS_DOMAIN=$D mo_invoke_demo --role provider|consumer --backend cyclone
 ```
+**FastDDS variant (B-031 ✅):** same commands with `--backend fastdds` (needs the
+`MO_TRANSPORT_DDS_FASTDDS=ON` tree, e.g. `cmake --preset linux-x64-fastdds`); the pthread
+actor shim applies there too (no czmq in that tree). `fastdds` is also in the default
+backend chain (zmq→cyclone→fastdds) of both demo mains.
 CNES semantics: the subscriber must REGISTER before the publisher PUBLISHes — the broker
 NOTIFYs only registered subscribers. QoS: RELIABLE + TRANSIENT_LOCAL + KEEP_ALL
 (`backend_cyclone.c`) — CNES writes the first message inside initialize(), BEFORE discovery

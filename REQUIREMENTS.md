@@ -21,7 +21,7 @@ Status codes: ⏳ TODO · 🔨 IN_PROGRESS · ✅ DONE (with evidence)
 | REQ-TEST-01 | Unit test infrastructure: Catch2 vendor + `tests/` + ctest; pure-logic tests run in every configuration; live transport behavior in demos + evidence scripts | 1 | [B-015](BACKLOG.md#b-015) | ✅ |
 | REQ-PROC-01 | Process: evidence gate (`verify.sh`) + continue-without-asking (`resume`/`advance_next`) + hourly stall check (clock derived from git) + replanning procedure | 1 | [B-016](BACKLOG.md#b-016) | ✅ |
 | REQ-FUNC-03 | Cyclone DDS backend: pubsub+invoke over the same demo | 2a | [B-023](BACKLOG.md#b-023) (B-021/022 parts) | ✅ |
-| REQ-FUNC-04 | Fast DDS backend (C wrapper): pubsub+invoke | 2b | [B-031](BACKLOG.md#b-031) | ⏳ |
+| REQ-FUNC-04 | Fast DDS backend (C wrapper): pubsub+invoke | 2b | [B-031](BACKLOG.md#b-031) | ✅ |
 | REQ-FUNC-05 | Policy engine: size threshold + type rules + override + fallback (`config/mo_dds_router.json`) | 2c | [B-041](BACKLOG.md#b-041) | ✅ |
 | REQ-REP-01 | Reporting: JSONL decision records + backend health/stats JSON window | 2c | [B-042](BACKLOG.md#b-042) | ✅ |
 | REQ-FUNC-06 | Threshold calibration: small/large message benchmark | 2c | [B-043](BACKLOG.md#b-043) | ⏳ |
