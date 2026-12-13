@@ -18,6 +18,9 @@ extern const mo_backend_ops_t mo_backend_zmq_ops;
 #ifdef MO_HAVE_CYCLONE
 extern const mo_backend_ops_t mo_backend_cyclone_ops;
 #endif
+#ifdef MO_HAVE_FASTDDS
+extern const mo_backend_ops_t mo_backend_fastdds_ops;
+#endif
 
 #define MO_REGISTRY_MAX 8
 
@@ -35,11 +38,9 @@ void mo_backend_registry_init(void) {
 #ifdef MO_HAVE_CYCLONE
   g_ops[g_count++] = &mo_backend_cyclone_ops;
 #endif
-  /* Phase 2:
 #ifdef MO_HAVE_FASTDDS
-   g_ops[g_count++] = &mo_backend_fastdds_ops;
+  g_ops[g_count++] = &mo_backend_fastdds_ops;
 #endif
-  */
   g_initialised = 1;
 }
 

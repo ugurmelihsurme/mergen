@@ -61,6 +61,16 @@ if(MO_TRANSPORT_DDS_CYCLONE)
     target_link_libraries(mo_dds PUBLIC ddsc)
 endif()
 
+# Fast DDS backend (B-031). The sample type is a hand-written TopicDataType
+# (no idlc codegen — locked constraint), so there are no generated-type
+# sources: only the backend TU. The vendored `fastdds` target brings
+# fastcdr/asio/foonathan_memory transitively through its PUBLIC link.
+if(MO_TRANSPORT_DDS_FASTDDS)
+    target_sources(mo_dds PRIVATE backend_fastdds.cpp)
+    target_compile_definitions(mo_dds PUBLIC MO_HAVE_FASTDDS)
+    target_link_libraries(mo_dds PUBLIC fastdds)
+endif()
+
 # B-051 (REQ-API-01): the pure-C facade library. Slice 1 is the frozen
 # contract only (include/momaldds/mo_maldds.h + mo_maldds.c): no transport,
 # no backend calls, so the target needs nothing beyond the public include

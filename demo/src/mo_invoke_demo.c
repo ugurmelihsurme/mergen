@@ -18,6 +18,7 @@
  * Cyclone DDS tree (B-023): no --map (DDS discovers peers); MO_DDS_DOMAIN
  * picks the DDS domain (both processes must agree), e.g.
  *   MO_DDS_DOMAIN=42 mo_invoke_demo --role provider --backend cyclone
+ * The Fast DDS tree (B-031) runs the same scenario with --backend fastdds.
  *
  * MIT — mo_dds_app
  */
@@ -53,16 +54,16 @@ static void on_signal(int sig) {
 static void usage(const char *argv0) {
   fprintf(stderr,
           "usage: %s --role provider|consumer [options]\n"
-          "  --backend NAME       transport: zmq | cyclone (default: first\n"
-          "                       available)\n"
+          "  --backend NAME       transport: zmq | cyclone | fastdds (default:\n"
+          "                       first available)\n"
           "  --host HOST          transport host (default: localhost; zmq)\n"
-          "  --port PORT          zmq: canonical URI base port; cyclone: DDS\n"
-          "                       domain fallback (default: 6666)\n"
+          "  --port PORT          zmq: canonical URI base port; cyclone/fastdds:\n"
+          "                       DDS domain fallback (default: 6666)\n"
           "  --map URI=PORT       zmq: route messages for endpoint URI to PORT\n"
           "                       (one entry per service, including this\n"
-          "                       process's). cyclone: not needed — DDS\n"
-          "                       discovers peers by itself.\n"
-          "  cyclone: MO_DDS_DOMAIN env overrides the DDS domain, e.g.\n"
+          "                       process's). cyclone/fastdds: not needed —\n"
+          "                       DDS discovers peers by itself.\n"
+          "  cyclone/fastdds: MO_DDS_DOMAIN env overrides the DDS domain, e.g.\n"
           "  MO_DDS_DOMAIN=42 (both processes of one scenario must agree).\n",
           argv0);
 }
@@ -176,6 +177,7 @@ int main(int argc, char **argv) {
   mo_backend_registry_init();
   default_backend = mo_backend_available("zmq") ? "zmq"
                    : mo_backend_available("cyclone") ? "cyclone"
+                   : mo_backend_available("fastdds") ? "fastdds"
                    : NULL;
   if (!backend_name)
     backend_name = default_backend;

@@ -189,7 +189,7 @@ endif()
 # links only mal/malbinary/malsplitbinary — so the demo builds for either
 # transport; the cyclone tree uses the pthread actor shim instead of the
 # czmq-based malactor (B-023).
-if(MO_TRANSPORT_ZMQ OR MO_TRANSPORT_DDS_CYCLONE)
+if(MO_TRANSPORT_ZMQ OR MO_TRANSPORT_DDS_CYCLONE OR MO_TRANSPORT_DDS_FASTDDS)
   add_subdirectory(ccsdsmo_malc_plusdds/test/testarea)
 endif()
 

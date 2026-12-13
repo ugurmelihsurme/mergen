@@ -11,6 +11,7 @@
  * Cyclone DDS tree (B-023): same scenario, no --map (DDS discovers peers);
  * MO_DDS_DOMAIN picks the DDS domain (all three processes must agree):
  *   MO_DDS_DOMAIN=42 mo_pubsub_demo --role broker --backend cyclone
+ * The Fast DDS tree (B-031) runs the same scenario with --backend fastdds.
  * Ctrl-C stops; backend stats are printed on exit.
  *
  * MIT — mo_dds_app
@@ -142,16 +143,16 @@ static bool any_actor_alive(void) {
 static void usage(const char *argv0) {
   fprintf(stderr,
           "usage: %s --role broker|publisher|subscriber [options]\n"
-          "  --backend NAME       transport: zmq | cyclone (default: first\n"
-          "                       available)\n"
+          "  --backend NAME       transport: zmq | cyclone | fastdds (default:\n"
+          "                       first available)\n"
           "  --host HOST          transport host (default: localhost; zmq)\n"
-          "  --port PORT          zmq: base port; cyclone: DDS domain fallback\n"
-          "                       (default: 6666)\n"
+          "  --port PORT          zmq: base port; cyclone/fastdds: DDS domain\n"
+          "                       fallback (default: 6666)\n"
           "  --map URI=PORT       zmq: route messages for endpoint URI to PORT\n"
           "                       (repeatable; every process must know every\n"
-          "                       peer's port). cyclone: not needed — DDS\n"
-          "                       discovers peers by itself.\n"
-          "  cyclone: MO_DDS_DOMAIN env overrides the DDS domain, e.g.\n"
+          "                       peer's port). cyclone/fastdds: not needed —\n"
+          "                       DDS discovers peers by itself.\n"
+          "  cyclone/fastdds: MO_DDS_DOMAIN env overrides the DDS domain, e.g.\n"
           "  MO_DDS_DOMAIN=42 (all processes of one scenario must agree).\n",
           argv0);
 }
@@ -217,6 +218,7 @@ int main(int argc, char **argv) {
   mo_backend_registry_init();
   default_backend = mo_backend_available("zmq") ? "zmq"
                    : mo_backend_available("cyclone") ? "cyclone"
+                   : mo_backend_available("fastdds") ? "fastdds"
                    : NULL;
   if (!backend_name)
     backend_name = default_backend;
@@ -227,6 +229,7 @@ int main(int argc, char **argv) {
             backend_name ? backend_name : "(none)",
             mo_backend_available("zmq") ? "zmq"
             : mo_backend_available("cyclone") ? "cyclone"
+            : mo_backend_available("fastdds") ? "fastdds"
             : "none");
     return 1;
   }

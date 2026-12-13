@@ -2,8 +2,9 @@
 # transport vtable. Built when at least one transport is compiled in; the
 # actor runtime differs per tree (B-023):
 #   - zmq tree:      vendored malactor (czmq zactor)
-#   - cyclone tree:  demo/pthread_actor shim (same mal_actor API, no czmq)
-if(MO_TRANSPORT_ZMQ OR MO_TRANSPORT_DDS_CYCLONE)
+#   - cyclone/fastdds trees:  demo/pthread_actor shim (same mal_actor API,
+#     no czmq)
+if(MO_TRANSPORT_ZMQ OR MO_TRANSPORT_DDS_CYCLONE OR MO_TRANSPORT_DDS_FASTDDS)
   # Shared demo helpers: CLI map parsing (map_args), orderly actor teardown
   # (app_shutdown), the lifecycle logging choreography (app_log) and the
   # router reporting glue (app_router, B-042). Compiled into each executable —
@@ -34,7 +35,7 @@ if(MO_TRANSPORT_ZMQ OR MO_TRANSPORT_DDS_CYCLONE)
   if(MO_TRANSPORT_ZMQ)
     set(MO_DEMO_ACTOR_LIB malactor) # czmq-based MAL actors (B-013)
   else()
-    # Cyclone tree has no czmq: compile the pthread actor shim instead. Its
+    # Cyclone/FastDDS trees have no czmq: compile the pthread actor shim instead. Its
     # include/ directory carries the API-compatible mal_actor.h (+ the
     # zclock_sleep macro the ported CNES sources call) and must precede
     # demo/include so "mal_actor.h" resolves to the shim.
