@@ -3,7 +3,7 @@
        Emblem: bow (left), arrow loosed at the routing node (right), sky spark above.
        Two-tone: steppe gold + teal on dark. -->
   <defs>
-    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="512">
       <stop offset="0" stop-color="#E8B44C"/>
       <stop offset="1" stop-color="#D99A2B"/>
     </linearGradient>
