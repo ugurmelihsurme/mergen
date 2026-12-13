@@ -45,6 +45,7 @@ components=(
     "nlohmann"      # compiled into libfastdds.a (xtypes json serializers)
     "FileWatch"     # compiled into libfastdds.a (rtps / SystemInfo)
     "httplib"       # cpp-httplib — REST JSON server (B-052; download approved 2026-12-13)
+    "compat"        # third_party/compat/ — in-house MSVC shim (B-004 / REQ-PORT-01)
     "spdlog"
     "Catch2"
     "cJSON"
