@@ -11,7 +11,8 @@
 # compiles into the shipped static libs: PegTL, nlohmann-json and FileWatch
 # are in-tree Fast DDS deps (DDSSQLFilter / xtypes json / rtps SystemInfo)
 # that reach the binaries; optionparser/boost/android-ifaddrs do not.
-# When a vendor lands (e.g. cpp-httplib, B-052) add it here.
+# cpp-httplib (B-052, REST server) landed 2026-12-13 — download user-approved.
+# When the next vendor lands, add it here AND to the notices file.
 #
 # Exit: 0 = ok, 1 = missing coverage or integration.
 set -uo pipefail
@@ -26,8 +27,10 @@ fi
 
 fail=0
 
-# 1. Component coverage (case-insensitive): every vendored source that can end
-#    up inside a shipped binary needs its own section.
+# 1. Component coverage: every vendored source that can end up inside a
+#    shipped binary needs its own section. A bare mention does NOT count (the
+#    maintenance notes legitimately name not-yet-vendored candidates) — the
+#    component must appear in a Component-summary table row or a #### heading.
 components=(
     "CNES"          # libccsdsmo MAL stack (ccsdsmo_malc_plusdds/)
     "libzmq"        # ZeroMQ
@@ -41,13 +44,14 @@ components=(
     "PegTL"         # taocpp — compiled into libfastdds.a
     "nlohmann"      # compiled into libfastdds.a (xtypes json serializers)
     "FileWatch"     # compiled into libfastdds.a (rtps / SystemInfo)
+    "httplib"       # cpp-httplib — REST JSON server (B-052; download approved 2026-12-13)
     "spdlog"
     "Catch2"
     "cJSON"
 )
 for c in "${components[@]}"; do
-    if ! grep -qi "$c" "$NOTICES"; then
-        echo "NOTICES: FAIL — no mention of component: $c"
+    if ! grep -qiE "^\|[^|]*${c}|^####[^#]*${c}" "$NOTICES"; then
+        echo "NOTICES: FAIL — no table row / #### heading for component: $c"
         fail=1
     fi
 done
