@@ -89,6 +89,12 @@ public:
 private:
   struct impl;
   impl *d_;
+
+  /* pimpl helpers: they touch impl directly, so they are members */
+  static mo_maldds_status_t ensure_channel(impl *d,
+                                           const std::string &channel);
+  static void open_window(impl *d);
+  static rest_stats snapshot(impl *d);
 };
 
 } /* namespace mo_rest */
