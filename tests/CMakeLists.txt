@@ -67,6 +67,13 @@ endif()
 # break the build's test run — records rot is a test failure, not an opinion.
 find_program(BASH_PROGRAM bash)
 if(BASH_PROGRAM)
+    # B-061 packaging gate (REQ-DEPLOY-01): install the tree under test into a
+    # scratch prefix, then a fresh consumer project must find_package(moMalDDS),
+    # link moMalDDS::momaldds, build and RUN — the deploy package has to be
+    # consumable exactly the way DEPLOY.md promises, in every configuration.
+    add_test(NAME consumer_install
+             COMMAND "${BASH_PROGRAM}" "${CMAKE_SOURCE_DIR}/tests/run_install_consumer_test.sh"
+                     "${CMAKE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}")
     add_test(NAME tracking
              COMMAND "${BASH_PROGRAM}" "${CMAKE_SOURCE_DIR}/scripts/check_tracking.sh" "${CMAKE_SOURCE_DIR}")
     # Vendored tree completeness: an ignore rule must never silently drop vendor
