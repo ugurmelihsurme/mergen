@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 2026-12-13 — B-006 ✅: file_encoding.c declared out of scope (REQ-BUILD-02 extension)
+- **Decision** (PLAN §"Decisions (locked)" #7): the item's carry branch failed four gates — the file is
+  POSIX-only I/O (`fcntl.h`/`unistd.h`/`lseek`; would not compile under MinGW, breaking the B-004 smoke
+  and the B-062 Windows leg), its golden `.ref` files exist nowhere in the tree (fabricating them from
+  our own encoder is circular), it carries upstream bugs (varint/split encoders compare against
+  `cfixedbinary.ref`, the wrong golden; invalid `%lud` specifiers), and porting it would be a rewrite
+  of CNES code (Decision 5: "changed as little as possible").
+- **No wire coverage lost:** the production v1 envelope (`maldds/mo_dds_core.c`) uses only string/uri,
+  uinteger, uoctet and the opaque octet-sequence — all guarded portably by the B-002 suite
+  (`test/encoding`, both encoders) and `tests/test_dds_core.cpp` (the exact production field
+  combination). The primitives file_encoding.c would uniquely add (float/double/blob/time/finetime/
+  signed octet) never cross our wire — the opaque-payload constraint bars MAL-typed mapping.
+- **State after:** 28/30 (93%); the only open items are B-004 + the B-062 Windows leg — both ⛔ on
+  the user-side `sudo dnf install mingw64-gcc-c++`.
+
 ## 2026-12-13 — B-052 ✅: REST JSON server + NiFi-compatible wire contract (REQ-API-02)
 - **Vendoring (TDD):** cpp-httplib v0.70.0 (single header, MIT) — notices-guard row first (red
   `e9ab60f`), then verbatim drop + UPSTREAM.md + VENDOR.md/notices rows (`36d4565`); download

@@ -18,7 +18,7 @@
 ## Phases
 | Phase | Output | Verification | Status | Backlog |
 |---|---|---|---|---|
-| 0 | mal chain builds in-tree; encoding roundtrip; compat shim; option skeleton | `testencoding` exit 0; MinGW smoke | 🔨 5/7 (B-004 ⛔, B-006 open) | [B-000..006](BACKLOG.md#b-000) |
+| 0 | mal chain builds in-tree; encoding roundtrip; compat shim; option skeleton | `testencoding` exit 0; MinGW smoke | 🔨 6/7 (B-004 ⛔; B-006 closed by decision 7) | [B-000..006](BACKLOG.md#b-000) |
 | 1 | libzmq vendor, malzmq, `backend_ops.h` vtable, pubsub+invoke demos, unit test infra, continue-without-asking + stall check | two-process live demo | ✅ 7/7 | [B-010..016](BACKLOG.md#b-010) |
 | 2a | cyclonedds vendor, Cyclone backend smoke, maldds_core mapping, demos on Cyclone | smoke ctest + same demo over DDS | ✅ 4/4 (B-020/B-021/B-022/B-023) | [B-020..023](BACKLOG.md#b-020) |
 | 2b | fastdds vendor + C wrapper backend | same demo over FastDDS | ✅ 2/2 (B-030, B-031) | [B-030..031](BACKLOG.md#b-030) |
@@ -27,7 +27,7 @@
 
 Extra: [Observability](BACKLOG.md#b-070) (B-070 logging, test infrastructure inside B-015) ✅ completed.
 
-**Next task: B-006** (REST JSON server + NiFi demo flow; REQ-API-02) — depends B-051 ✅; cpp-httplib download user-approved 2026-12-13 (was ⏸ parked) → vendoring + REST endpoints `/v1/messages`, `/v1/streams/{topic}/poll`, `/v1/stats`, `/v1/policy` + NiFi-compatible demo. B-062's Linux leg carries partial evidence (`ec7c6c3`: fresh clone + `unshare -rn`, 4/4 configs); its Windows leg stays ⛔ on B-004 (user-side mingw install in progress). Rationale and first step in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
+**Next task: B-004** (REST JSON server + NiFi demo flow; REQ-API-02) — depends B-051 ✅; cpp-httplib download user-approved 2026-12-13 (was ⏸ parked) → vendoring + REST endpoints `/v1/messages`, `/v1/streams/{topic}/poll`, `/v1/stats`, `/v1/policy` + NiFi-compatible demo. B-062's Linux leg carries partial evidence (`ec7c6c3`: fresh clone + `unshare -rn`, 4/4 configs); its Windows leg stays ⛔ on B-004 (user-side mingw install in progress). Rationale and first step in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
 
 ## Blockers and replanning
 > When the one-hour rule fires (`scripts/stall_check.sh` rc=2), **one line** is written here:
@@ -51,3 +51,4 @@ Extra: [Observability](BACKLOG.md#b-070) (B-070 logging, test infrastructure ins
 4. Deployment: `deploy/<platform>/` self-contained; consumers use `find_package(moMalDDS)` or drop-in.
 5. CNES code is changed as little as possible; structural changes are justified and noted in the commit.
 6. DDS topic descriptor: codegen is **not run** in the build pipeline; `maldds/gen/mo_payload.[ch]` is generated **once** with vendored idlc 0.10.5 and committed as first-party source — the 0.10.5 C API requires an IDL-generated `dds_topic_descriptor_t` for `dds_create_topic`, a hand-written descriptor is not possible. B-020's "hand-declared opaque `octet sequence`" decision was refined this way; the Java dependency and the second serialization layer are still absent. Regeneration command + determinism: [maldds/gen/README.md](maldds/gen/README.md). (Implemented 2026-11-30, recorded 2026-12-05.)
+7. `ccsdsmo_malc_plusdds/test/encoding/src/file_encoding.c` is **out of scope** (B-006, decided 2026-12-13). The item's carry option failed on all four gates: (a) the file is POSIX-only I/O (`fcntl.h`/`unistd.h`/`lseek`) — it would not compile under MinGW, breaking the B-004 smoke and the B-062 Windows leg (REQ-PORT-01); (b) its golden files (`cfixedbinary.ref` & co.) exist nowhere in the tree — fabricating them from our own encoder would make the comparison circular; (c) it carries upstream bugs (the varint/split encoder tests compare against `cfixedbinary.ref`, the wrong golden; invalid `%lud` format specifiers); (d) porting + bugfixing it would be a rewrite of CNES code, against Decision 5 ("changed as little as possible"). **No wire coverage is lost:** the production v1 envelope (`maldds/mo_dds_core.c`) uses only string/uri, uinteger, uoctet and the opaque octet-sequence payload — all guarded portably by the B-002 suite (`test/encoding/src/encoding.c`, both encoders) and `tests/test_dds_core.cpp` (the exact production field combination, envelope roundtrip). The primitives `file_encoding.c` would uniquely add (float, double, blob, time, finetime, signed octet) never cross our wire — the opaque-payload constraint (Decision 6) bars MAL-typed mapping.
