@@ -18,16 +18,16 @@
 ## Phases
 | Phase | Output | Verification | Status | Backlog |
 |---|---|---|---|---|
-| 0 | mal chain builds in-tree; encoding roundtrip; compat shim; option skeleton | `testencoding` exit 0; MinGW smoke | 🔨 6/7 (B-004 ⛔; B-006 closed by decision 7) | [B-000..006](BACKLOG.md#b-000) |
+| 0 | mal chain builds in-tree; encoding roundtrip; compat shim; option skeleton | `testencoding` exit 0; MinGW smoke | ✅ 7/7 (B-004 closed 2026-12-13 — smoke PASS + compat shim; B-006 by decision 7) | [B-000..006](BACKLOG.md#b-000) |
 | 1 | libzmq vendor, malzmq, `backend_ops.h` vtable, pubsub+invoke demos, unit test infra, continue-without-asking + stall check | two-process live demo | ✅ 7/7 | [B-010..016](BACKLOG.md#b-010) |
 | 2a | cyclonedds vendor, Cyclone backend smoke, maldds_core mapping, demos on Cyclone | smoke ctest + same demo over DDS | ✅ 4/4 (B-020/B-021/B-022/B-023) | [B-020..023](BACKLOG.md#b-020) |
 | 2b | fastdds vendor + C wrapper backend | same demo over FastDDS | ✅ 2/2 (B-030, B-031) | [B-030..031](BACKLOG.md#b-030) |
 | 2c | Policy engine + fallback + JSONL/JSON reporting + benchmark | large/small messages route automatically, JSONL evidence | ✅ 3/3 (B-041/B-042/B-043) | [B-041..043](BACKLOG.md#b-041) |
-| 3 | Facade C API, REST JSON (NiFi compatible), deploy packages | clean-checkout offline build + package demo | 🔨 3/5 (B-051 ✅, B-061 ✅, B-063 ✅; B-052 next — download approved, B-062 Linux leg ✅ partial / Windows ⛔ B-004) | [B-051..063](BACKLOG.md#b-051) |
+| 3 | Facade C API, REST JSON (NiFi compatible), deploy packages | clean-checkout offline build + package demo | ✅ 5/5 (B-051/B-052/B-061/B-062/B-063 — backlog complete 2026-12-13) | [B-051..063](BACKLOG.md#b-051) |
 
 Extra: [Observability](BACKLOG.md#b-070) (B-070 logging, test infrastructure inside B-015) ✅ completed.
 
-**Next task: B-062** (REST JSON server + NiFi demo flow; REQ-API-02) — depends B-051 ✅; cpp-httplib download user-approved 2026-12-13 (was ⏸ parked) → vendoring + REST endpoints `/v1/messages`, `/v1/streams/{topic}/poll`, `/v1/stats`, `/v1/policy` + NiFi-compatible demo. B-062's Linux leg carries partial evidence (`ec7c6c3`: fresh clone + `unshare -rn`, 4/4 configs); its Windows leg stays ⛔ on B-004 (user-side mingw install in progress). Rationale and first step in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
+**Next task: none — BACKLOG COMPLETE** (30/30, 100%, closed 2026-12-13). The last item was the closed-network verification: fresh clone + `unshare -rn` for all four Linux configs (7/7 ctest each) and the `mingw-cross` Windows leg (x86-64 COFF objects) in one run at `3ccfc2d`. New work enters as a new BACKLOG item; the AGENTS.md loop resumes unchanged. Rationale in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
 
 ## Blockers and replanning
 > When the one-hour rule fires (`scripts/stall_check.sh` rc=2), **one line** is written here:

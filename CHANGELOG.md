@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 2026-12-13 — B-062 ✅: closed-network verification complete — BACKLOG 30/30 (100%)
+- **Closing run** at `3ccfc2d` (clean tree): fresh `git clone` → everything under `unshare -rn`
+  (user+net namespace, no network at all): the four Linux configs plain/zmq/cyclone/fastdds
+  configure+build+ctest → rc=0, **7/7 tests each**; the **Windows leg** (`mingw-cross` preset,
+  configure+build) → rc=0, producing `libmomaldds.a`/`libmo_dds.a` whose objects verify as
+  **x86-64 COFF** — genuine Windows binaries from a closed-network clone. Script
+  `/tmp/opencode/b062_final_leg.sh`, log `/tmp/opencode/b062_final.log`. REQ-DEPLOY-02 ✅.
+- **Terminal state made representable:** with the backlog empty, `check_tracking.sh`'s pointer rule
+  ("NEXT TASK names an open item") had no valid state to check. The guard now accepts an explicit
+  `BACKLOG COMPLETE` marker **only** when no open item remains and every count already agrees —
+  a false claim still fails (mutation-proven); `resume.sh` reports the terminal state instead of
+  "record error". The AGENTS.md loop is unchanged for future items.
+- **State after:** 30/30 (100%), every phase ✅, every requirement row ✅ — the planned backlog
+  (B-000..B-071) is complete. New work enters as a new BACKLOG item.
+
 ## 2026-12-13 — B-004 ✅: MinGW cross smoke + in-house MSVC compat shim (REQ-PORT-01)
 - **User side:** `mingw64-gcc-c++` 16.2.1 installed → `./scripts/check_cross_mingw.sh` → **"MINGW CROSS
   BUILD: PASS"** rc=0 — full core chain (malutil→malattributes→mal→malbinary→malsplitbinary) +
