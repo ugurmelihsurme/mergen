@@ -61,7 +61,12 @@ void clog_print_header(char *fmt) {
   struct timeval now_tv;
 
   gettimeofday(&now_tv, NULL);
-  now_tm = localtime(&now_tv.tv_sec);
+  /* B-004 (MinGW portability): time_t is `long long` on MinGW-w64 but
+   * tv_sec is `long` — passing &tv_sec is a type error (GCC >= 14 refuses;
+   * on Linux both are `long`, which is why upstream got away with it).
+   * Copy by value: localtime() then gets a genuine time_t*. */
+  time_t now_sec = (time_t)now_tv.tv_sec;
+  now_tm = localtime(&now_sec);
 
 //  strftime(buffer, 26, "%Y:%m:%d %H:%M:%S", tm_info);
 //  printf("%s.%03d\n", buffer, millisec);

@@ -24,6 +24,7 @@
 
 #include "malbinary.h"
 #include "malbinary_decoder.h"
+#include <string.h> /* B-004: memcpy for the bcopy replacement below */
 
 mal_decoder_t *malbinary_decoder_new(bool varint_supported) {
   mal_decoder_t *self = (mal_decoder_t *) malloc(sizeof(mal_decoder_t));
@@ -172,7 +173,10 @@ char *malbinary_read_str(mal_decoder_t *self, void *cursor) {
   if (array == NULL)
     return NULL;
 
-  bcopy(& ((malbinary_cursor_t *) cursor)->body_ptr[((malbinary_cursor_t *) cursor)->body_offset], array, length);
+  /* B-004 (MinGW portability): bcopy() is BSD-only and absent from the
+   * Windows CRT; memcpy() is the portable equivalent (argument order
+   * reversed: bcopy(src, dst, n) == memcpy(dst, src, n)). */
+  memcpy(array, & ((malbinary_cursor_t *) cursor)->body_ptr[((malbinary_cursor_t *) cursor)->body_offset], length);
   array[length] = '\0';
 
   ((malbinary_cursor_t *) cursor)->body_offset += length;
