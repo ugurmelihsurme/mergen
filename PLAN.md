@@ -23,11 +23,11 @@
 | 2a | cyclonedds vendor, Cyclone backend smoke, maldds_core mapping, demos on Cyclone | smoke ctest + same demo over DDS | ✅ 4/4 (B-020/B-021/B-022/B-023) | [B-020..023](BACKLOG.md#b-020) |
 | 2b | fastdds vendor + C wrapper backend | same demo over FastDDS | ✅ 2/2 (B-030, B-031) | [B-030..031](BACKLOG.md#b-030) |
 | 2c | Policy engine + fallback + JSONL/JSON reporting + benchmark | large/small messages route automatically, JSONL evidence | ✅ 3/3 (B-041/B-042/B-043) | [B-041..043](BACKLOG.md#b-041) |
-| 3 | Facade C API, REST JSON (NiFi compatible), deploy packages | clean-checkout offline build + package demo | 🔨 3/5 (B-051 ✅, B-061 ✅, B-063 ✅; B-052 ⏸ parked, B-062 Linux leg next / Windows ⛔ B-004) | [B-051..063](BACKLOG.md#b-051) |
+| 3 | Facade C API, REST JSON (NiFi compatible), deploy packages | clean-checkout offline build + package demo | 🔨 3/5 (B-051 ✅, B-061 ✅, B-063 ✅; B-052 next — download approved, B-062 Linux leg ✅ partial / Windows ⛔ B-004) | [B-051..063](BACKLOG.md#b-051) |
 
 Extra: [Observability](BACKLOG.md#b-070) (B-070 logging, test infrastructure inside B-015) ✅ completed.
 
-**Next task: B-062** (closed-network build verification; REQ-DEPLOY-02) — depends B-061 ✅; the Linux `unshare -n` leg is runnable now and is recorded as partial evidence (the item already carries one from 2026-11-22); the Windows MinGW smoke stays ⛔ on B-004 (user-side sudo install — approval surfaced). B-052 stays ⏸ parked pending network-download approval. Rationale and first step in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
+**Next task: B-052** (REST JSON server + NiFi demo flow; REQ-API-02) — depends B-051 ✅; cpp-httplib download user-approved 2026-12-13 (was ⏸ parked) → vendoring + REST endpoints `/v1/messages`, `/v1/streams/{topic}/poll`, `/v1/stats`, `/v1/policy` + NiFi-compatible demo. B-062's Linux leg carries partial evidence (`ec7c6c3`: fresh clone + `unshare -rn`, 4/4 configs); its Windows leg stays ⛔ on B-004 (user-side mingw install in progress). Rationale and first step in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
 
 ## Blockers and replanning
 > When the one-hour rule fires (`scripts/stall_check.sh` rc=2), **one line** is written here:

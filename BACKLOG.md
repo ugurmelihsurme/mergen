@@ -5,9 +5,9 @@
 
 ## 📍 WHERE WE ARE
 
-**NEXT TASK: B-062** — closed-network build verification (clean checkout, `unshare -n`) → REQ-DEPLOY-02 · *next:* fresh `git clone` into /tmp/opencode → configure+build+ctest under `unshare -n` (network fully closed) for the plain/zmq/cyclone matrix + the fastdds pattern, consuming the B-061 zip as the deploy source (`tests/run_install_consumer_test.sh` is the pattern to reuse); record the Linux leg as PARTIAL evidence — the item already carries one from 2026-11-22 · **depends: B-061 ✅; B-004 ⛔ (Windows leg — that is what closes the item).**
-*Rationale:* B-063 ✅ (2026-12-13): THIRD_PARTY_NOTICES.md + package integration → REQ-LIC-01 ✅. Remaining open items: B-004 ⛔ (user-side `sudo dnf install mingw64-gcc-c++` — AGENTS.md boundary, not run without asking), B-052 ⏸ (network-download approval — AGENTS.md boundary), B-062's Windows leg ⛔ (B-004). **B-062's Linux leg is the only work runnable without an approval**; the item closes only when B-004 lands the Windows smoke. The two approval questions (B-004 install, B-052 download) are surfaced to the user; the loop continues on the unblocked leg meanwhile.
-*First step:* read the B-062 item + `tests/run_install_consumer_test.sh` (install→find_package→run pattern); run the closed-network leg as a documented command sequence (fresh clone + `unshare -n` + the transport matrix); red = never run under a closed network; green = rc=0 for every transport config; record as partial evidence (command + output). Commit per slice.
+**NEXT TASK: B-052** — REST JSON server + NiFi demo flow → REQ-API-02 · *next:* vendor cpp-httplib (single header, MIT — **user approved the download 2026-12-13**) into `third_party/cpp-httplib/` + `UPSTREAM.md` (verbatim + sha256), then the REST layer on the frozen facade (`include/momaldds/mo_maldds.h`): `/v1/messages`, `/v1/streams/{topic}/poll`, `/v1/stats`, `/v1/policy`, NiFi `InvokeHTTP`/`GetHTTP` compatible + end-to-end demo · **depends: B-051 ✅.**
+*Rationale:* B-062's Linux leg ✅ partial evidence (2026-12-13, `ec7c6c3`: fresh clone + `unshare -rn`, 4/4 configs, 7/7 tests each); the Windows leg and B-004 stay ⛔ on the user-side `sudo dnf install mingw64-gcc-c++` (still not installed on the host as of 2026-12-13 — install in progress). B-052 was ⏸ parked on the network-download approval — **the user approved cpp-httplib on 2026-12-13** → the only fully unblocked completable item; pointer moved B-062 → B-052 (replan).
+*First step:* download the cpp-httplib release tag (GitHub — approved) → `third_party/cpp-httplib/httplib.h` verbatim + `UPSTREAM.md` (version/sha256/license/URL) + VENDOR.md row + THIRD_PARTY_NOTICES.md MIT section + `check_notices.sh` component list (TDD: extend the guard first, red). Then the REST slices: contract tests first (`/v1/messages` POST, `/v1/streams/{topic}/poll` GET, `/v1/stats`, `/v1/policy`) on the B-051 facade; NiFi-compatible demo + flow doc. Commit per slice.
 
 **Verified baseline (2026-11-22):** `mo_unit_tests` **38 test cases / 317 assertions** + encoding roundtrip + `tracking` + `vendor_complete` (`ctest` **4/4**) · zmq and cyclone trees configure+build+ctest rc=0 from a **fresh clone** · `scripts/check_logging.sh` rc=0 (12 JSONL records, no duplicate keys; 4 RFC 5424 records to the UDP syslog collector) · `mo_router_probe` 6/6 scenarios + red path rc=3 · **Cyclone 0.10.5 builds in-tree** (`lib/libddsc.a`, `T dds_create_participant`, 0 errors) · default tree unaffected · working tree clean.
 
@@ -20,9 +20,9 @@
 | 3 | ~~B-031~~ ✅ | — | M | done 2026-12-13 — FastDDS C++→C wrapper; demos pass verbatim; pool-floor SIGSEGV root-caused + regression-tested |
 | 4 | ~~B-043~~ ✅ | — | M | done 2026-12-13 — calibration report: 8192 B NOT calibrated (p50 crossover at the 256 KB sweep ceiling); data + recommendation in docs/BENCH.md |
 | 5 | ~~B-061~~ ✅ | — | M | done 2026-12-13 — install/export surface + consumer gate (5 trees) + package.sh/ps1 + zip; REQ-DEPLOY-01 ✅ |
-| 6 | [B-052](#b-052) | B-051 | M | ⏸ parked pending network-download approval (cpp-httplib); order swapped with B-061 |
+| 6 | [B-052](#b-052) | B-051 ✅ | M | **next**: cpp-httplib download approved 2026-12-13 — vendoring + REST server + NiFi demo |
 | 7 | ~~B-063~~ ✅ | — | S | done 2026-12-13 — THIRD_PARTY_NOTICES.md (15 components, verbatim texts) + zip integration + ctest guard; REQ-LIC-01 ✅ |
-| 8 | [B-062](#b-062) | B-061 ✅ | S | **next**: Linux `unshare -n` leg runnable now (partial evidence); Windows leg ⛔ on B-004 |
+| 8 | [B-062](#b-062) | B-061 ✅ | S | Linux leg ✅ partial evidence (2026-12-13 `ec7c6c3`); Windows leg ⛔ on B-004 (user install in progress) |
 | ⛔ | [B-004](#b-004) | **root install is on you** | S | one package: `mingw64-gcc-c++` |
 | — | [B-006](#b-006) | — | S | low: the file either compiles or is declared out of scope |
 
