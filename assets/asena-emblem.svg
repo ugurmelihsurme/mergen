@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Asena emblem — geometric wolf head">
+  <!-- Asena: geometric wolf emblem. Two-tone: steppe gold + teal on dark.
+       Forehead motif: a routing node connected to the ear nodes. -->
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E8B44C"/>
+      <stop offset="1" stop-color="#D99A2B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- backdrop -->
+  <rect x="16" y="16" width="480" height="480" rx="104" fill="#0E141B"/>
+
+  <!-- wolf head silhouette -->
+  <path fill="url(#gold)" d="
+    M 150 64
+    L 120 212
+    L 136 316
+    L 208 400
+    L 256 456
+    L 304 400
+    L 376 316
+    L 392 212
+    L 362 64
+    L 296 178
+    L 256 158
+    L 216 178
+    Z"/>
+
+  <!-- inner ears -->
+  <path fill="#35C2B2" d="M 152 92 L 194 170 L 148 184 Z"/>
+  <path fill="#35C2B2" d="M 360 92 L 318 170 L 364 184 Z"/>
+
+  <!-- cheek facet lines -->
+  <g stroke="#0E141B" stroke-width="7" stroke-linecap="round" fill="none">
+    <path d="M 140 318 L 234 354"/>
+    <path d="M 372 318 L 278 354"/>
+  </g>
+
+  <!-- eyes -->
+  <path fill="#35C2B2" d="M 172 250 L 234 268 L 220 292 L 168 276 Z"/>
+  <path fill="#35C2B2" d="M 340 250 L 278 268 L 292 292 L 344 276 Z"/>
+
+  <!-- nose -->
+  <path fill="#35C2B2" d="M 224 398 L 288 398 L 256 448 Z"/>
+
+  <!-- routing constellation on the forehead -->
+  <g stroke="#35C2B2" stroke-width="4" fill="none">
+    <path d="M 242 210 L 216 178"/>
+    <path d="M 270 210 L 296 178"/>
+  </g>
+  <path fill="#35C2B2" d="M 256 198 L 271 213 L 256 228 L 241 213 Z"/>
+  <circle cx="216" cy="178" r="6" fill="#35C2B2"/>
+  <circle cx="296" cy="178" r="6" fill="#35C2B2"/>
+</svg>
