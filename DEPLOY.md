@@ -1,6 +1,6 @@
 # DEPLOY — closed-network / compiler-only scenario
 
-> Parent doc: [PLAN.md](PLAN.md) · Vendor inventory: [VENDOR.md](VENDOR.md) · Status: matures with Phase 3; the skeleton has been valid since Phase 0.
+> Parent doc: [PLAN.md](PLAN.md) · Vendor inventory: [VENDOR.md](VENDOR.md) · Status: Phase 3 complete (2026-12-13, B-051/B-052/B-061/B-062/B-063); the skeleton has been valid since Phase 0.
 
 ## Build (developer side)
 ```bash
@@ -23,7 +23,9 @@ Prerequisite: **only a compiler + CMake ≥3.17**. No internet access needed (al
 ```
 include/momaldds/   # facade public headers
 lib/                # static libs (default) + cmake/moMalDDS/*.cmake (find_package)
-bin/                # demo exes + mo_rest_server; DLL/so files in shared mode
+bin/                # mo_rest_server (always) + demo exes (transport presets
+                    # only — the plain tree has no transport to run them on);
+                    # DLL/so files in shared mode
 config/             # mo_dds_router.json
 models/             # TestArea.xml etc.
 THIRD_PARTY_NOTICES.md
@@ -46,8 +48,8 @@ join automatically when they land — the scripts copy them if present.
 ## Verification (deploy evidence — tied to the backlog)
 - [x] **Vendor integrity:** `scripts/check_vendor_complete.sh` (ctest `vendor_complete`) — every file under `third_party/` is in git; an ignore rule cannot silently drop vendor source (two real cases found on 2026-11-22, VENDOR.md rule 8)
 - [x] **Fresh-clone build (network on):** `git clone` → `cmake -S . -B bz -DMO_TRANSPORT_ZMQ=ON` + build + ctest **rc=0**; the same for `-DMO_TRANSPORT_DDS_CYCLONE=ON` **rc=0** (including `libddsc.a`), 2026-11-22
-- [ ] Clean checkout + network namespace/air-gap simulation → build succeeds (B-062: `unshare -n` and the Windows MinGW smoke remain)
-- [ ] Demo from the zip runs + `/v1/stats` returns JSON (B-052/B-061)
+- [x] Clean checkout + network namespace/air-gap simulation → build succeeds (B-062 ✅ 2026-12-13: closing run at `3ccfc2d` — fresh clone, everything under `unshare -rn`: plain/zmq/cyclone/fastdds configure+build+ctest 7/7 each **and** the `mingw-cross` Windows leg producing x86-64 COFF objects)
+- [x] Demo from the zip runs + `/v1/stats` returns JSON (verified 2026-12-13: `./scripts/package.sh linux-x64-cyclone` → unzip into an empty dir → `bin/mo_rest_server --policy config/mo_dds_router.json` → POST 200, poll returns the message, stats JSON matches the pushed traffic; the 3-process pubsub demo runs from the unzipped `bin/` — publisher tx=3, subscriber rx=3 on cyclone)
 
 ## Windows notes
 - `maltcp` is off by default; the in-house `third_party/compat/` shim provides `sys/time.h` + `gettimeofday` for MSVC builds (joins the include path for MSVC only; B-004 ✅ 2026-12-13).
