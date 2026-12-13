@@ -85,6 +85,11 @@ if(BASH_PROGRAM)
     # one against unchanged code. Measured once; guarded from now on.
     add_test(NAME test_hygiene
              COMMAND "${BASH_PROGRAM}" "${CMAKE_SOURCE_DIR}/scripts/check_test_hygiene.sh" "${CMAKE_SOURCE_DIR}")
+    # Third-party notices (REQ-LIC-01 / B-063): the deploy package ships
+    # statically linked vendor code, so the notices file must exist, cover
+    # every vendored component, and be wired into package.sh/ps1.
+    add_test(NAME notices
+             COMMAND "${BASH_PROGRAM}" "${CMAKE_SOURCE_DIR}/scripts/check_notices.sh" "${CMAKE_SOURCE_DIR}")
 else()
     message(STATUS "bash not found: BACKLOG consistency check (tracking) skipped")
 endif()
