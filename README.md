@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/asena-emblem.svg" alt="Asena emblem" width="150"/>
+<img src="assets/mergen-emblem.svg" alt="Mergen emblem" width="150"/>
 
-# Asena
+# Mergen
 
 **CCSDS Mission Operations over pluggable DDS transports**
 
@@ -23,7 +23,7 @@ in a closed network with nothing but a compiler.*
 
 ---
 
-`mo_dds_app` (brand: **Asena**) is a mission-operations messaging stack built on the vendored
+`mo_dds_app` (brand: **Mergen**) is a mission-operations messaging stack built on the vendored
 CNES libccsdsmo (MAL) implementation of the CCSDS Mission Operations specification. It routes
 every message across **pluggable transport backends — ZMQ, Cyclone DDS, Fast DDS** — using a pure
 decision engine (size, type, QoS, backend health), reports every decision as JSONL/SIEM records,
@@ -188,12 +188,14 @@ silent vendor drop impossible, and the Turkish-character sweep keeps all documen
 English. The full guard table and the workflow live in the
 [developer guide](docs/DEVELOPER_GUIDE.md#6-testing--evidence-culture).
 
-## Why "Asena"?
+## Why "Mergen"?
 
-In Old Turkic legend the she-wolf **Asena** rescued the last survivor of a wiped-out tribe and
-carried the lineage to a new beginning. This stack does the same for mission messages: whatever
-the state of the network, they get carried — and delivered where they belong. The emblem is a
-geometric wolf; **Asena is the brand**, while the technical identifiers (`mo_dds_app`, `mo_*`,
+In Turkic tradition **Mergen** is the deity of wisdom and abundance, drawn with bow and arrow
+on the seventh heaven of the sky — and the word itself means *archer* in the Turkic languages,
+*the wise one* in Mongolian. That is exactly what this stack does: like a master archer it
+reads every message and looses it at the right carrier — no message misses its mark, no
+decision is made without foresight. The emblem is the bow, the arrow and the node it is aimed
+at; **Mergen is the brand**, while the technical identifiers (`mo_dds_app`, `mo_*`,
 `momaldds`) stay exactly as they are.
 
 ## Credits

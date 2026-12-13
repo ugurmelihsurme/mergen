@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Mergen emblem — bow, arrow and the node it is aimed at">
+  <!-- Mergen: Turkic deity of wisdom; the word means archer/bowman.
+       Emblem: bow (left), arrow loosed at the routing node (right), sky spark above.
+       Two-tone: steppe gold + teal on dark. -->
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E8B44C"/>
+      <stop offset="1" stop-color="#D99A2B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- backdrop -->
+  <rect x="16" y="16" width="480" height="480" rx="104" fill="#0E141B"/>
+
+  <!-- bow limb + string -->
+  <path d="M 140 128 Q 76 256 140 384" fill="none" stroke="url(#gold)" stroke-width="18" stroke-linecap="round"/>
+  <path d="M 140 128 L 140 384" fill="none" stroke="#E8B44C" stroke-width="4"/>
+
+  <!-- arrow shaft + fletching -->
+  <path d="M 140 256 L 308 256" fill="none" stroke="url(#gold)" stroke-width="13" stroke-linecap="round"/>
+  <g stroke="#35C2B2" stroke-width="9" stroke-linecap="round">
+    <path d="M 150 256 L 126 240"/>
+    <path d="M 150 256 L 126 272"/>
+  </g>
+
+  <!-- target node: concentric diamonds -->
+  <polygon points="394,198 452,256 394,314 336,256" fill="url(#gold)"/>
+  <polygon points="394,226 424,256 394,286 364,256" fill="#35C2B2"/>
+  <polygon points="394,244 406,256 394,268 382,256" fill="#0E141B"/>
+
+  <!-- arrowhead, loosed into the node -->
+  <polygon points="344,256 308,236 308,276" fill="#35C2B2"/>
+
+  <!-- sky spark (the seventh heaven) -->
+  <polygon points="424,100 438,116 424,132 410,116" fill="#35C2B2"/>
+</svg>

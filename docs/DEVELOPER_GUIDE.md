@@ -1,7 +1,7 @@
-# Asena developer guide — `mo_dds_app`
+# Mergen developer guide — `mo_dds_app`
 
 > The programmer's handbook: how to build, run, test, extend and ship this stack.
-> Brand name **Asena** (see [README](../README.md#why-asena)); technical identifiers
+> Brand name **Mergen** (see [README](../README.md#why-mergen)); technical identifiers
 > (`mo_dds_app`, `mo_*`, `momaldds`, `moMalDDS`) are stable and used everywhere below.
 >
 > Companion docs: [ARCHITECTURE.md](../ARCHITECTURE.md) (layers, vtable, mapping) ·
