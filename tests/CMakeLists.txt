@@ -16,6 +16,7 @@ add_executable(mo_unit_tests
     test_router.cpp
     test_bench_stats.cpp
     test_maldds.cpp
+    test_rest_core.cpp
     ${CMAKE_SOURCE_DIR}/maldds/mo_service_map.c
     ${CMAKE_SOURCE_DIR}/maldds/mo_policy.c
     ${CMAKE_SOURCE_DIR}/maldds/mo_policy_config.c
@@ -25,6 +26,7 @@ add_executable(mo_unit_tests
     ${CMAKE_SOURCE_DIR}/third_party/cjson/cJSON.c
     ${CMAKE_SOURCE_DIR}/maldds/mo_log_fields.c
     ${CMAKE_SOURCE_DIR}/demo/src/map_args.c
+    ${CMAKE_SOURCE_DIR}/rest/mo_rest_core.cpp
 )
 
 target_include_directories(mo_unit_tests PRIVATE
@@ -32,6 +34,7 @@ target_include_directories(mo_unit_tests PRIVATE
     ${CMAKE_SOURCE_DIR}/include
     ${CMAKE_SOURCE_DIR}/demo/include
     ${CMAKE_SOURCE_DIR}/maldds
+    ${CMAKE_SOURCE_DIR}/rest
     ${CMAKE_SOURCE_DIR}/third_party/cjson
 )
 
