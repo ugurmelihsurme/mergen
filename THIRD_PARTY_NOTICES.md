@@ -1098,9 +1098,9 @@ DEALINGS IN THE SOFTWARE.
 **foonathan_memory 0.7-4** (`third_party/foonathan_memory/`) use zlib-style
 permissions. TinyXML2 carries no standalone LICENSE file — its text is the
 header comment of `tinyxml2.h`, reproduced verbatim below. foonathan_memory's
-`LICENSE` file is reproduced verbatim as well; note that it is the only place
-in this file with a non-ASCII character (the ü in the copyright holder's
-name) — kept verbatim on purpose, as a license text must not be altered.
+`LICENSE` file is reproduced verbatim as well; note that it carries this
+file's only non-ASCII letter (the umlaut in the copyright holder's name) —
+kept verbatim on purpose, as a license text must not be altered.
 
 #### TinyXML2 — in-tree header comment of `tinyxml2.h` (verbatim)
 

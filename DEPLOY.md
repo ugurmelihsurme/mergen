@@ -35,8 +35,8 @@ the tree above sits at the ZIP ROOT, so `unzip -d <empty-dir>` (Linux) /
 `find_package(moMalDDS REQUIRED PATHS <dir>/lib/cmake)` works as documented
 below. The version in the zip name is read from the installed
 `moMalDDSConfigVersion.cmake` (source of truth: `project(... VERSION ...)`).
-THIRD_PARTY_NOTICES.md (B-063) and the per-OS READMEs join the package
-automatically when they land — the scripts copy them if present.
+THIRD_PARTY_NOTICES.md ships in the package (B-063 ✅); the per-OS READMEs
+join automatically when they land — the scripts copy them if present.
 
 ## Consumer integration
 1. **find_package:** `find_package(moMalDDS REQUIRED PATHS <deploy>/<platform>/lib/cmake)` → `target_link_libraries(app PRIVATE moMalDDS::momaldds)`

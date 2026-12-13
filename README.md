@@ -77,7 +77,9 @@ bash scripts/check_logging.sh           # SIEM pipeline live check
 bash scripts/stall_check.sh             # 1-hour rule clock (rc=2 → replan)
 ```
 
-Turkish-character sweep (docs must stay English, historical token citations excepted):
+Turkish-character sweep (docs must stay English; historical token citations and
+verbatim license/attribution quotes excepted — e.g. the copyright-holder names
+in THIRD_PARTY_NOTICES.md and foonathan_memory's UPSTREAM.md):
 
 ```bash
 grep -nP '[çğıöşüÇĞİÖŞÜ]' *.md docs/*.md third_party/*/UPSTREAM.md
@@ -87,5 +89,6 @@ grep -nP '[çğıöşüÇĞİÖŞÜ]' *.md docs/*.md third_party/*/UPSTREAM.md
 
 Third-party sources are vendored **verbatim**: no patches, `third_party/<lib>/UPSTREAM.md`
 records version + sha256 + license. Inventory: [VENDOR.md](VENDOR.md)
-(libzmq 4.3.5 MPL-2.0 · czmq 3.0.2 LGPL-3.0 · Cyclone DDS 0.10.5 EPL-2.0 · spdlog 1.14.1 MIT ·
-cJSON 1.7.18 MIT · Catch2 2.13.10 Boost-1.0). License compilation: B-063.
+(libzmq 4.3.5 MPL-2.0 · czmq 3.0.2 MPL-2.0 · Cyclone DDS 0.10.5 EPL-2.0 · spdlog 1.14.1 MIT ·
+cJSON 1.7.18 MIT · Catch2 2.13.10 Boost-1.0). License compilation: ships in the deploy
+package as `THIRD_PARTY_NOTICES.md` (B-063 ✅, guarded by ctest `notices`).
