@@ -29,7 +29,7 @@ Status codes: ⏳ TODO · 🔨 IN_PROGRESS · ✅ DONE (with evidence)
 | REQ-API-02 | REST JSON server: `/v1/messages`, `/v1/streams/.../poll`, `/v1/stats`, `/v1/policy` — NiFi InvokeHTTP/GetHTTP compatible | 3 | [B-052](BACKLOG.md#b-052) | ⏳ |
 | REQ-DEPLOY-01 | `deploy/<platform>/` self-contained package (include/lib/bin/config, `find_package(moMalDDS)`); zip generation | 3 | [B-061](BACKLOG.md#b-061) | ✅ |
 | REQ-DEPLOY-02 | Build verified in a closed network with only a compiler (MinGW smoke on Windows, Linux native) | 3 | [B-062](BACKLOG.md#b-062) | ⏳ |
-| REQ-LIC-01 | THIRD_PARTY_NOTICES.md ships in the deploy package | 3 | [B-063](BACKLOG.md#b-063) | ⏳ |
+| REQ-LIC-01 | THIRD_PARTY_NOTICES.md ships in the deploy package | 3 | [B-063](BACKLOG.md#b-063) | ✅ |
 
 ## Acceptance rule
 A REQ counts as DONE only when the related backlog item is marked `[x]` **with an evidence link**

@@ -23,11 +23,11 @@
 | 2a | cyclonedds vendor, Cyclone backend smoke, maldds_core mapping, demos on Cyclone | smoke ctest + same demo over DDS | ✅ 4/4 (B-020/B-021/B-022/B-023) | [B-020..023](BACKLOG.md#b-020) |
 | 2b | fastdds vendor + C wrapper backend | same demo over FastDDS | ✅ 2/2 (B-030, B-031) | [B-030..031](BACKLOG.md#b-030) |
 | 2c | Policy engine + fallback + JSONL/JSON reporting + benchmark | large/small messages route automatically, JSONL evidence | ✅ 3/3 (B-041/B-042/B-043) | [B-041..043](BACKLOG.md#b-041) |
-| 3 | Facade C API, REST JSON (NiFi compatible), deploy packages | clean-checkout offline build + package demo | 🔨 2/5 (B-051 ✅, B-061 ✅; B-052 ⏸ parked, B-062 leg ⛔ on B-004, B-063 next) | [B-051..063](BACKLOG.md#b-051) |
+| 3 | Facade C API, REST JSON (NiFi compatible), deploy packages | clean-checkout offline build + package demo | 🔨 3/5 (B-051 ✅, B-061 ✅, B-063 ✅; B-052 ⏸ parked, B-062 Linux leg next / Windows ⛔ B-004) | [B-051..063](BACKLOG.md#b-051) |
 
 Extra: [Observability](BACKLOG.md#b-070) (B-070 logging, test infrastructure inside B-015) ✅ completed.
 
-**Next task: B-063** (THIRD_PARTY_NOTICES.md + deploy package integration; REQ-LIC-01) — depends B-061 ✅ (2026-12-13: install/export surface + consumer gate in five trees + `package.sh`/`package.ps1` + zip; the package scripts already copy THIRD_PARTY_NOTICES.md in when present). Rationale: B-052 ⏸ parked pending network-download approval; B-062 cannot close until B-004 (Windows leg) → B-063 is the only fully unblocked completable item; priority-table rows 7/8 swapped 2026-12-13. Rationale and first step in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
+**Next task: B-062** (closed-network build verification; REQ-DEPLOY-02) — depends B-061 ✅; the Linux `unshare -n` leg is runnable now and is recorded as partial evidence (the item already carries one from 2026-11-22); the Windows MinGW smoke stays ⛔ on B-004 (user-side sudo install — approval surfaced). B-052 stays ⏸ parked pending network-download approval. Rationale and first step in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
 
 ## Blockers and replanning
 > When the one-hour rule fires (`scripts/stall_check.sh` rc=2), **one line** is written here:

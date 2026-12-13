@@ -1,5 +1,25 @@
 # CHANGELOG
 
+## 2026-12-13 — B-063 ✅: THIRD_PARTY_NOTICES.md ships in the deploy package (REQ-LIC-01)
+- **Notices file** (1166 lines, repo root, copied into every zip by package.sh/ps1): 15-component
+  summary table + verbatim license texts grouped by license — MIT family (CNES MAL stack,
+  nlohmann-json, spdlog, cJSON, FileWatch), MPL-2.0 (libzmq + czmq — identical files, diff-verified,
+  embedded once), Cyclone DDS (EPL-2.0 + EDL-1.0 + upstream NOTICE.md, heading levels demoted only,
+  wording unchanged), Apache-2.0 (Fast DDS + fastcdr — identical, embedded once), BSL-1.0 (Asio +
+  PegTL + Catch2, one text + per-component copyright lines), zlib-style (TinyXML2 header comment +
+  foonathan_memory — the file's only non-ASCII letter kept verbatim on purpose, noted in the file).
+- **Audit beyond the inventory table:** `ar t` on `libfastdds.a` proved PegTL (DDSSQLFilter + xtypes
+  idl parser), nlohmann-json (xtypes json serializers) and FileWatch (rtps SystemInfo) compile into
+  the shipped library; optionparser/boost/android-ifaddrs do not. VENDOR.md's Fast DDS row revised;
+  the maintenance notes keep the audit on record so a future config change re-triggers the question.
+- **TDD red→green:** `scripts/check_notices.sh` (component coverage + license-text markers +
+  packager wiring) registered as ctest `notices` — red `4f94ebc` → green `15fa4fe`; package proof
+  `4d09a29` (zip 232K carries the file at the ZIP ROOT); `scripts/verify.sh` GREEN (matrix trees
+  all carry the new test).
+- **Record fixes:** README czmq "LGPL-3.0" → MPL-2.0 (the vendored `third_party/czmq/LICENSE` is
+  MPL-2.0); sweep exception clause extended to verbatim license/attribution quotes; DEPLOY.md
+  notices line updated (the file ships now).
+
 ## 2026-12-13 — B-061 ✅: deploy packaging — install surface + consumer gate + zip (REQ-DEPLOY-01)
 - **Install/export surface:** the top-level packaging block installs exactly the DEPLOY.md list —
   `include/momaldds/mo_maldds.h`, `lib/libmomaldds.a` exported as `moMalDDS::momaldds`
