@@ -14,7 +14,8 @@ nlohmann-json and FileWatch are in-tree Fast DDS dependencies that reach
 `libfastdds.a`; optionparser, boost and android-ifaddrs are in the vendor tree
 but are not compiled into anything we ship). Coverage is guarded by
 `scripts/check_notices.sh` (ctest `notices`): when a vendor lands (e.g.
-cpp-httplib, B-052) it must be added to both the inventory and the guard.
+`third_party/compat/`, B-004) it must be added to both the inventory and the
+guard — as a table row AND a `####` heading (a bare mention does not count).
 
 ## Component summary
 
@@ -32,6 +33,7 @@ cpp-httplib, B-052) it must be added to both the inventory and the guard.
 | taocpp PegTL | in-tree (Fast DDS 3.6.3 copy) | BSL-1.0 | statically linked (Fast DDS preset) |
 | nlohmann-json | 3.11.3 | MIT | statically linked (Fast DDS preset) |
 | FileWatch | in-tree (Fast DDS 3.6.3 copy) | MIT | statically linked (Fast DDS preset) |
+| cpp-httplib | 0.70.0 | MIT | statically linked (REST JSON server, B-052) |
 | spdlog | 1.14.1 | MIT | statically linked (`mo_dds` logging adapter) |
 | Catch2 | 2.13.10 | BSL-1.0 | test-only — **not** part of the deploy package |
 | cJSON | 1.7.18 | MIT | statically linked (`mo_dds` config parsing) |
@@ -62,6 +64,11 @@ Copyright (c) 2009-2017 Dave Gamble and cJSON contributors
 #### FileWatch — in-tree
 Copyright (c) 2017 Thomas Monkman
 (`third_party/fastdds/thirdparty/filewatch/LICENSE`)
+
+#### cpp-httplib — 0.70.0
+Copyright (c) 2017 yhirose (`third_party/cpp-httplib/LICENSE`; the header
+comment of `httplib.h` carries the rolling-year line "Copyright (c) 2026
+Yuji Hirose. All rights reserved." + "MIT License")
 
 MIT License text (verbatim):Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -1153,9 +1160,9 @@ it freely, subject to the following restrictions:
 
 - **Catch2** is test-only: it is compiled into `mo_unit_tests`, which is not
   part of the deploy package; its notice is included for completeness.
-- **Not yet vendored:** cpp-httplib (B-052, parked pending download approval)
-  and `third_party/compat/` (B-004, blocked on the MinGW toolchain) will join
-  this file — and `scripts/check_notices.sh` — when they land.
+- **Not yet vendored:** `third_party/compat/` (B-004, blocked on the MinGW
+  toolchain) will join this file — and `scripts/check_notices.sh` — when it
+  lands. (cpp-httplib landed 2026-12-13, download user-approved.)
 - **In the vendor tree but NOT compiled into anything shipped** (audited
   2026-12-13): optionparser, boost, android-ifaddrs, dds-types-test
   (`third_party/fastdds/thirdparty/`). They are listed here so the audit
