@@ -53,6 +53,12 @@ if(MO_TRANSPORT_DDS_CYCLONE)
     target_link_libraries(mo_unit_tests PRIVATE mo_dds)
 endif()
 
+# B-031 smoke: same contract on the Fast DDS backend (needs mo_dds + fastdds).
+if(MO_TRANSPORT_DDS_FASTDDS)
+    target_sources(mo_unit_tests PRIVATE test_backend_fastdds.cpp)
+    target_link_libraries(mo_unit_tests PRIVATE mo_dds)
+endif()
+
 # Records consistency: BACKLOG/REQUIREMENTS bookkeeping is re-counted by
 # scripts/check_tracking.sh. A stale count, a phase header that disagrees with
 # its items, a DONE without evidence or an open item without a next step all
