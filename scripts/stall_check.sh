@@ -125,7 +125,14 @@ if last is not None:
 # --------------------------------------------------------- the item in focus
 bl = open(os.path.join(root, "BACKLOG.md"), encoding="utf-8").read()
 m = re.search(r'NEXT TASK[^\n]*', bl)
-next_id = BID.search(m.group(0)).group(0) if m else None
+# Terminal state (2026-12-13, backlog empty): the pointer deliberately names
+# no item — guard the id search and remember the marker.
+next_id = None
+complete = False
+if m:
+    _bid = BID.search(m.group(0))
+    next_id = _bid.group(0) if _bid else None
+    complete = "BACKLOG COMPLETE" in m.group(0)
 
 def item_line(bid):
     mm = re.search(r'^- (?:<a id="b-\d+"></a>)?- \[[ x]\] \*\*' + bid + r'\*\*(.*)$',
@@ -140,6 +147,10 @@ dep_raw = dep_txt.group(1).strip() if dep_txt else ""
 ext_dep = bool(dep_txt) and not deps and not dep_raw.lower().startswith("none")
 
 open_items = {bid: rest for bid, rest in OPEN.findall(bl)}
+# The one-hour rule has nothing to replan toward when the backlog is empty:
+# that is the project's resting state, not a stall. (An inconsistent record —
+# marker + open items — is NOT terminal; the checks below still flag it.)
+terminal = complete and not open_items
 
 # ------------------------------------------------------- blocker extraction
 # "Prevents progress" is judged against the item in focus. An unmet dependency
@@ -147,7 +158,7 @@ open_items = {bid: rest for bid, rest in OPEN.findall(bl)}
 # produces a list nobody acts on, which is how a report becomes noise.
 blockers = []      # (kind, who, what) — these stop the NEXT item
 queued = []        # (who, what) — unsequenced work, informational
-if last is not None and age > limit:
+if last is not None and age > limit and not terminal:
     blockers.append(("time", next_id or "?",
                      f"no item completed for {age // 3600}h {age % 3600 // 60}m "
                      f"(threshold {limit // 60}m)"))
@@ -168,7 +179,9 @@ if ext_dep:
     blockers.append(("external-dependency", next_id,
                      (dep_raw.rstrip('*').strip() or "external condition") +
                      " — the code side can do its part but cannot close it (AGENTS.md: root/sudo is on the user)"))
-if not next_line:
+if terminal:
+    pass  # the pointer deliberately names no item — not a record error
+elif not next_line:
     blockers.append(("record", "NEXT TASK",
                      "the pointer does not resolve to an item — run check_tracking.sh"))
 elif not re.search(r'next:', next_line):
@@ -194,7 +207,7 @@ alog = os.path.join(root, ".mo", "attempts.log")
 if os.path.exists(alog):
     attempts = open(alog, encoding="utf-8").read().strip().splitlines()[-5:]
 
-stale = age > limit
+stale = age > limit and not terminal
 fmt_age = f"{age // 3600}h {age % 3600 // 60}m"
 
 if porcelain:
@@ -204,6 +217,7 @@ if porcelain:
     print(f"LAST_DONE={','.join(last_ids) if last_ids else 'NONE'}")
     print(f"LAST_SHA={last_sha[:7]}")
     print(f"NEXT_ID={next_id}")
+    print(f"COMPLETE={1 if terminal else 0}")
     print(f"BLOCKERS={len(blockers)}")
     print(f"QUEUED={len(queued)}")
     print(f"GUARD_FAIL={len(guard_fail)}")
@@ -240,9 +254,14 @@ if queued:
     for bid, what in queued:
         print(f"  {bid} ← {what}")
 
-print(f"\n{'STALL: YES' if stale else 'STALL: NO'} "
-      + (f"— no item completed for {fmt_age}; GO BACK TO PLANNING (AGENTS.md §Replanning), "
-         f"do not keep writing code." if stale
-         else f"— last completion {fmt_age} ago, within the threshold; continue the item."))
+if terminal:
+    print(f"\nSTALL: NO — backlog complete (no open items); the one-hour rule "
+          f"has nothing to replan. New work enters as a new BACKLOG item; "
+          f"the loop resumes with it.")
+else:
+    print(f"\n{'STALL: YES' if stale else 'STALL: NO'} "
+          + (f"— no item completed for {fmt_age}; GO BACK TO PLANNING (AGENTS.md §Replanning), "
+             f"do not keep writing code." if stale
+             else f"— last completion {fmt_age} ago, within the threshold; continue the item."))
 sys.exit(2 if stale else 0)
 PY

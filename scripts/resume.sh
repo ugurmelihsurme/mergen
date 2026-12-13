@@ -18,6 +18,17 @@ next_id=$(printf '%s' "$next_line" | grep -oE 'B-[0-9]+' | head -1)
 progress=$(grep -m1 -E '^## Progress: [0-9]+/[0-9]+' "$BL" | sed -E 's/^## Progress: //')
 item=$(grep -m1 -E '\[[ x]\] \*\*'"$next_id"'\*\*' "$BL" || true)
 
+# Terminal state: the backlog is empty — the pointer names no item and the
+# "item not found" fallback would misreport a record error that is not there.
+if printf '%s' "$next_line" | grep -q 'BACKLOG COMPLETE'; then
+    next_label="none — BACKLOG COMPLETE"
+    [ -n "$item" ] && item=""
+    item_line="  backlog empty — every item is closed; new work enters as a new BACKLOG item"
+else
+    next_label="${next_id:-UNDEFINED}"
+    item_line="${item:-  item not found in BACKLOG.md — record error, see scripts/check_tracking.sh}"
+fi
+
 # ------------------------------------------------------------- build trees
 # A tree configured before a test was registered still builds and passes, but it
 # silently tests less than the current tree — mark it instead of printing "0".
@@ -95,8 +106,8 @@ Progress : $progress
 Progress clock:
 $stall_line
 
-=== NEXT TASK: ${next_id:-UNDEFINED} ===
-${item:-  item not found in BACKLOG.md — record error, see scripts/check_tracking.sh}
+=== NEXT TASK: $next_label ===
+$item_line
 
 === BUILD TREES ===
 $tree_report

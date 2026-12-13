@@ -12,7 +12,9 @@
 #   3. every "[x]" item carries an "evidence:" (acceptance rule: no evidence, no DONE)
 #   4. every "[ ]" item carries a "next:" (no item without a next step)
 #   5. every item has a stable "<a id="b-NNN">" anchor (other docs link to it)
-#   6. "NEXT TASK" names an item that is still open
+#   6. "NEXT TASK" names an item that is still open — or declares the terminal
+#      state "BACKLOG COMPLETE" (backlog empty; strict: any open item or a
+#      count disagreement still fails the run)
 #   7. REQUIREMENTS rows agree with BACKLOG: ✅ <=> all linked items are [x]
 #
 # Exit: 0 = consistent, 1 = inconsistent. Usage: check_tracking.sh [root]
@@ -130,9 +132,19 @@ else
 fi
 
 # ------------------------------------------ "NEXT TASK" must name an open item
+# Terminal state (added 2026-12-13 when the last item closed): the backlog is
+# empty and the pointer names no item. The marker is strict, not an escape
+# hatch — a false claim still fails: the header/section counts above must
+# already agree with the items, and ANY open item trips this branch.
 next_line=$(grep -m1 'NEXT TASK' "$BACKLOG" || true)
 if [ -z "$next_line" ]; then
     bad "BACKLOG has no 'NEXT TASK' line — state the next step once, at the top"
+elif printf '%s' "$next_line" | grep -q 'BACKLOG COMPLETE'; then
+    if [ -n "$todo_ids" ]; then
+        bad "'NEXT TASK' declares BACKLOG COMPLETE but these items are still open:$todo_ids"
+    else
+        ok "BACKLOG COMPLETE declared — no open items ($n_done/$n_total)"
+    fi
 else
     next_id=$(printf '%s' "$next_line" | grep -oE 'B-[0-9]+' | head -1 || true)
     if [ -z "$next_id" ]; then
@@ -147,7 +159,14 @@ else
 fi
 
 # ------------------------------- PLAN.md "Next task" must agree with BACKLOG
-if [ -n "$next_line" ] && [ -n "${next_id:-}" ]; then
+if [ -n "$next_line" ] && printf '%s' "$next_line" | grep -q 'BACKLOG COMPLETE'; then
+    plan_line=$(grep -m1 -E '\*\*Next task: none — BACKLOG COMPLETE' "$ROOT/PLAN.md" || true)
+    if [ -z "$plan_line" ]; then
+        bad "BACKLOG declares BACKLOG COMPLETE but PLAN.md 'Next task' does not agree — one source of truth (use scripts/advance_next.sh)"
+    else
+        ok "PLAN.md next step agrees (BACKLOG COMPLETE)"
+    fi
+elif [ -n "$next_line" ] && [ -n "${next_id:-}" ]; then
     plan_line=$(grep -m1 -E '\*\*Next task: B-[0-9]+' "$ROOT/PLAN.md" || true)
     if [ -z "$plan_line" ]; then
         bad "PLAN.md has no 'Next task' line — the next step is declared in two places; both must exist and agree"
