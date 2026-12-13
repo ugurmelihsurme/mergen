@@ -1,5 +1,39 @@
 # CHANGELOG
 
+## 2026-12-13 — B-061 ✅: deploy packaging — install surface + consumer gate + zip (REQ-DEPLOY-01)
+- **Install/export surface:** the top-level packaging block installs exactly the DEPLOY.md list —
+  `include/momaldds/mo_maldds.h`, `lib/libmomaldds.a` exported as `moMalDDS::momaldds`
+  (`moMalDDSConfig.cmake` + Version + Targets), `config/mo_dds_router.json`, `models/TestArea.xml`,
+  `bin/` (operator tools always, demos with a transport). `CMAKE_INSTALL_LIBDIR` FORCE `lib` (stale
+  lib64 cache entries from pre-convention trees would silently split the package). Shared mode:
+  best-effort runtime-lib install.
+- **Vendor scatter suppressed, both mechanisms measured** with minimal repros (2026-12-13): the MAL
+  tree's `cmake/LibraryConfig.cmake` install rules gated behind new `MO_INSTALL_MAL_LIBS` (default
+  OFF; vendor files stay verbatim — ON restores upstream CNES behaviour); vendor DDS trees via
+  `CMAKE_SKIP_INSTALL_RULES` scoped around the `add_subdirectory` + a configure-time no-op stub
+  `cmake_install.cmake` at the exact path the parent's install script includes unconditionally
+  (scoped skip without stub → dangling include; leaked ON → kills our own packaging rules).
+- **Consumer gate (TDD red→green):** `tests/consumer/` fixture + `tests/run_install_consumer_test.sh`
+  registered as ctest `consumer_install` — install → `find_package(moMalDDS)` → build → run. Red
+  first (`4dec0ab`), then green in all five trees including fastdds (double stub) and shared mode
+  (run step proves the `.so` contract via `LD_LIBRARY_PATH`; harmless in static mode: the facade is
+  libc-only, nm-verified).
+- **Zip packaging:** `scripts/package.sh` + `package.ps1` — build via the existing preset flow, then
+  `deploy/mo_maldds-<ver>-<preset>.zip` with contents at the ZIP ROOT (`unzip -d <empty-dir>`
+  yields the package tree directly). Version read back from the installed
+  `moMalDDSConfigVersion.cmake` — single source of truth stays `project(... VERSION ...)`. Step 0
+  cleans the prefix first — measured: a Nov-21 pre-B-061 install had leaked `bin/bar` + the MAL
+  libs into the first zip. Package-root extras (THIRD_PARTY_NOTICES.md = B-063, per-OS READMEs)
+  copy in when present, skipped silently until then.
+- **Docs:** DEPLOY.md one-shot package flow replaces the "not written yet" lines (zip layout +
+  consumer unzip instructions); `build.ps1` param fixed (`-Config` → `-Preset` — the script never
+  had a `-Config` parameter).
+- **Evidence:** `./scripts/package.sh` → `deploy/mo_maldds-0.1.0-linux-x64.zip` (212K, surface =
+  exactly the DEPLOY.md list) → unzip to scratch → consumer fixture find_package via
+  `CMAKE_PREFIX_PATH` only → build → run **"consumer OK"** rc=0; `scripts/verify.sh` **GREEN**
+  (matrix plain/zmq/cyclone + tracking + vendor + logging). Commits: `4dec0ab`, `56da9cb`,
+  `79f4fc9`.
+
 ## 2026-12-13 — B-043 ✅: threshold calibration measured — 8192 B is NOT calibrated (REQ-FUNC-06)
 - **Tool:** `tools/mo_bench` — size-sweep latency bench over the cyclone↔fastdds pair (exactly
   the pair `mo_policy_decide`'s size threshold chooses between; ZMQ excluded: its vtable has
