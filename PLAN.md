@@ -27,7 +27,7 @@
 
 Extra: [Observability](BACKLOG.md#b-070) (B-070 logging, test infrastructure inside B-015) ✅ completed.
 
-**Next task: B-052** (REST JSON server + NiFi demo flow; REQ-API-02) — depends B-051 ✅. Phase 2 complete (2a/2b/2c all ✅): B-043's calibration report (docs/BENCH.md) answers the threshold question with data — 8192 B is NOT calibrated (crossover at the 256 KB sweep ceiling); moving the default is a user decision, the knob is `size_threshold_bytes`. ⚠️ B-052's first step (cpp-httplib vendoring) is a new 3rd-party download → needs one user approval before work starts (AGENTS.md boundary; precedent: B-030). Rationale and first step in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
+**Next task: B-061** (`deploy/<platform>/` packaging scripts + moMalDDSConfig.cmake; REQ-DEPLOY-01) — depends B-051 ✅. User decision 2026-12-13: reorder — B-061 (no network) runs before B-052; B-052 stays parked pending the cpp-httplib download approval. Phase 2 fully complete (2a/2b/2c ✅; B-043 calibration report in docs/BENCH.md: the 8192 B default is NOT calibrated, the threshold is an operator knob via `size_threshold_bytes`). Rationale and first step in the [BACKLOG.md](BACKLOG.md) "📍 WHERE WE ARE" section.
 
 ## Blockers and replanning
 > When the one-hour rule fires (`scripts/stall_check.sh` rc=2), **one line** is written here:

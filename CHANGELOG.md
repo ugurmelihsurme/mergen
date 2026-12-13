@@ -24,8 +24,9 @@
   user decision with the data in hand. Follow-up candidate (separate item): fastdds p99 tail
   at 256 KB. docs/MO_ROUTER.md §limits anchor resolved; README docs map + tree updated.
 - **Evidence:** `scripts/verify.sh` full matrix **GREEN**; build-bench ctest 5/5 (71 cases /
-  1054 assertions incl. both backends' smokes); smoke verdicts reproducible. Pointer → B-052
-  (⚠️ first step needs network-download approval — asked).
+  1054 assertions incl. both backends' smokes); smoke verdicts reproducible. Pointer: user
+  decision 2026-12-13 — reordered to **B-061** (packaging, no network); B-052 parked pending
+  the cpp-httplib download approval.
 
 ## 2026-12-13 — B-031 ✅: FastDDS backend over the C++ API — pubsub/invoke pass verbatim (REQ-FUNC-04)
 - **Scope:** `maldds/backend_fastdds.cpp` implements the `mo_backend_ops` vtable over the

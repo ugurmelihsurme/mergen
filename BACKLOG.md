@@ -5,9 +5,9 @@
 
 ## 📍 WHERE WE ARE
 
-**NEXT TASK: B-052** — REST JSON server + NiFi demo flow → REQ-API-02 · *next:* cpp-httplib vendoring (single header) + `/v1/messages`, `/v1/streams/{topic}/poll`, `/v1/stats`, `/v1/policy`; end-to-end flow demo with NiFi `InvokeHTTP`/`GetHTTP` · **depends: B-051 ✅.**
-*Rationale:* Phase 2 complete (2a 4/4 ✅ · 2b 2/2 ✅ · 2c 3/3 ✅) — B-043's calibration report is in (docs/BENCH.md): the 8192 B default is **not calibrated** (p50 crossover at the 256 KB sweep ceiling; cyclone wins every size ≤ 131072 B). The threshold remains an operator knob (`size_threshold_bytes` in config/mo_dds_router.json); moving the compiled-in default or revisiting locked decision #1 is a user decision with the report in hand, not a backlog task. Phase 3: facade frozen (B-051 ✅); B-052 is the next unblocked item in priority order.
-*First step:* ⚠️ **needs one user approval before any work** — vendoring cpp-httplib is a new 3rd-party download (AGENTS.md "do not do without asking": network access; precedent: B-030 waited on the same approval). After approval: vendor verbatim + UPSTREAM.md (VENDOR.md discipline), then the REST server slices + NiFi demo.
+**NEXT TASK: B-061** — `deploy/<platform>/` packaging scripts + moMalDDSConfig.cmake → REQ-DEPLOY-01 · *next:* write `scripts/package.sh`/`package.ps1` (DEPLOY.md references these files today but they do not exist in the repo — until they do, the README uses the daily command `cmake --install --prefix ...`) + the `find_package(moMalDDS)` config · **depends: B-051 ✅.**
+*Rationale:* user decision 2026-12-13 — reorder: B-061 (no network needed) runs before B-052; **B-052 stays parked pending network-download approval** (cpp-httplib; AGENTS.md boundary, precedent B-030). Phase 2 fully complete (2a 4/4 ✅ · 2b 2/2 ✅ · 2c 3/3 ✅ — B-043's calibration report is in docs/BENCH.md: the 8192 B default is NOT calibrated, threshold stays an operator knob). Phase 3: facade frozen (B-051 ✅); packaging is the next unblocked item that needs no approval.
+*First step:* read DEPLOY.md + the frozen facade contract (include/momaldds/mo_maldds.h); TDD the separable pure parts first, then the install/export wiring (mo_dds + momaldds install rules + moMalDDSConfig.cmake), then package.sh/package.ps1 + zip generation per REQ-DEPLOY-01. Commit per slice.
 
 **Verified baseline (2026-11-22):** `mo_unit_tests` **38 test cases / 317 assertions** + encoding roundtrip + `tracking` + `vendor_complete` (`ctest` **4/4**) · zmq and cyclone trees configure+build+ctest rc=0 from a **fresh clone** · `scripts/check_logging.sh` rc=0 (12 JSONL records, no duplicate keys; 4 RFC 5424 records to the UDP syslog collector) · `mo_router_probe` 6/6 scenarios + red path rc=3 · **Cyclone 0.10.5 builds in-tree** (`lib/libddsc.a`, `T dds_create_participant`, 0 errors) · default tree unaffected · working tree clean.
 
@@ -19,8 +19,8 @@
 | 2 | ~~B-030~~ ✅ | — | XL | done 2026-12-12 — fastdds 3.6.3 + fastcdr + foonathan_memory vendored, offline static build green; C-wrapper tail lives in B-031 |
 | 3 | ~~B-031~~ ✅ | — | M | done 2026-12-13 — FastDDS C++→C wrapper; demos pass verbatim; pool-floor SIGSEGV root-caused + regression-tested |
 | 4 | ~~B-043~~ ✅ | — | M | done 2026-12-13 — calibration report: 8192 B NOT calibrated (p50 crossover at the 256 KB sweep ceiling); data + recommendation in docs/BENCH.md |
-| 5 | [B-052](#b-052) | B-051 | M | cpp-httplib vendor (single header) |
-| 6 | [B-061](#b-061) | B-051 | M | `find_package(moMalDDS)` packaging |
+| 5 | [B-061](#b-061) | B-051 | M | **next** (user decision 2026-12-13): packaging — no network needed |
+| 6 | [B-052](#b-052) | B-051 | M | ⏸ parked pending network-download approval (cpp-httplib); order swapped with B-061 |
 | 7 | [B-062](#b-062) | B-061 | S | clean-checkout offline verification |
 | 8 | [B-063](#b-063) | B-061 | S | license compilation |
 | ⛔ | [B-004](#b-004) | **root install is on you** | S | one package: `mingw64-gcc-c++` |
