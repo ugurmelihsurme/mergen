@@ -14,12 +14,14 @@ add_executable(mo_unit_tests
     test_policy_config.cpp
     test_dds_core.cpp
     test_router.cpp
+    test_bench_stats.cpp
     test_maldds.cpp
     ${CMAKE_SOURCE_DIR}/maldds/mo_service_map.c
     ${CMAKE_SOURCE_DIR}/maldds/mo_policy.c
     ${CMAKE_SOURCE_DIR}/maldds/mo_policy_config.c
     ${CMAKE_SOURCE_DIR}/maldds/mo_dds_core.c
     ${CMAKE_SOURCE_DIR}/maldds/mo_router.c
+    ${CMAKE_SOURCE_DIR}/maldds/mo_bench_stats.c
     ${CMAKE_SOURCE_DIR}/third_party/cjson/cJSON.c
     ${CMAKE_SOURCE_DIR}/maldds/mo_log_fields.c
     ${CMAKE_SOURCE_DIR}/demo/src/map_args.c

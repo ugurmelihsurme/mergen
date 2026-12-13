@@ -11,6 +11,7 @@ add_library(mo_dds STATIC
     mo_dds_core.c
     mo_router.c
     mo_router_emit.c
+    mo_bench_stats.c
 )
 
 target_include_directories(mo_dds PUBLIC
