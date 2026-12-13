@@ -234,6 +234,10 @@ add_subdirectory(maldds)
 # Operator tools (B-041+): transport-independent, built always.
 add_subdirectory(tools)
 
+# REST JSON server (B-052 / REQ-API-02): transport-independent (frozen
+# facade + policy config only), built always like the operator tools.
+add_subdirectory(rest)
+
 if(MO_BUILD_TESTS)
   # B-013 pubsub demo (needs a transport; see demo/CMakeLists.txt)
   add_subdirectory(demo)

@@ -23,7 +23,7 @@ Prerequisite: **only a compiler + CMake ≥3.17**. No internet access needed (al
 ```
 include/momaldds/   # facade public headers
 lib/                # static libs (default) + cmake/moMalDDS/*.cmake (find_package)
-bin/                # demo exes; DLL/so files in shared mode
+bin/                # demo exes + mo_rest_server; DLL/so files in shared mode
 config/             # mo_dds_router.json
 models/             # TestArea.xml etc.
 THIRD_PARTY_NOTICES.md

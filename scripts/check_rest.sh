@@ -109,9 +109,9 @@ t1="$(date +%s%N)"
 note poll_idle.elapsed_ms "$(( (t1 - t0) / 1000000 ))"
 
 # 3. NiFi flow simulation: ingest -> GetHTTP-style poll -> InvokeHTTP relay
-req POST /v1/messages '{"channel":"ingest","payload":"hello"}";        save flow_post_ingest
+req POST /v1/messages '{"channel":"ingest","payload":"hello"}';        save flow_post_ingest
 req GET  '/v1/streams/ingest/poll?timeout_ms=1000';                    save flow_get_ingest
-req POST /v1/messages '{"channel":"egress","payload":"hello-relayed"}"; save flow_post_egress
+req POST /v1/messages '{"channel":"egress","payload":"hello-relayed"}'; save flow_post_egress
 req GET  '/v1/streams/egress/poll?timeout_ms=0';                       save flow_get_egress
 
 # 4. stats / policy / 404

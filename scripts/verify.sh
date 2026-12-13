@@ -79,6 +79,15 @@ else
         results="$results  SKIPPED live logging (zmq tree not built)"$'\n'
     fi
 
+    # ------------------------------------------- live REST evidence (real run)
+    # The server is transport-independent (frozen facade + policy only), so
+    # the plain tree is its proof ground.
+    if [ -n "${built[plain]:-}" ]; then
+        step "live REST (NiFi-compatible JSON)" bash "$ROOT/scripts/check_rest.sh" "$ROOT/build-verify-plain"
+    else
+        results="$results  SKIPPED live REST (plain tree not built)"$'\n'
+    fi
+
     # ------------------------------------------------ record cleanup + re-check
     for name in plain zmq cyclone; do rm -rf "$ROOT/build-verify-$name"; done
     step "record consistency (after the run)" bash "$ROOT/scripts/check_tracking.sh"
